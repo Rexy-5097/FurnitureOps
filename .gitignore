@@ -6,3 +6,8 @@ node_modules
 *.log
 *.tsbuildinfo
 .redis-mock.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

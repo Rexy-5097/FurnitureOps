@@ -31,8 +31,13 @@ export const COVERAGE: Coverage[] = [
   },
   {
     course: 'INT252', unit: 'I', topic: 'SPA vs MPA, Virtual DOM, feature-based folders',
-    how: 'App Router gives server-rendered pages with client-side transitions. Lab code is grouped by feature under src/features/lab. (The project uses Next.js, so Vite set-up is not part of this repo.)',
-    files: ['src/features/lab/'], status: 'partial',
+    how: 'App Router gives server-rendered pages with client-side transitions; code is grouped by feature under src/features. A separate Vite + React app (FurnitureOps Lite) shows a plain client-rendered SPA set up with Vite, for comparison.',
+    files: ['src/features/', 'playground/vite-react/'],
+  },
+  {
+    course: 'INT252', unit: 'I', topic: 'Setting up React with Vite, project structure, JSX, rendering',
+    how: 'playground/vite-react is a standalone Vite project: index.html mounts React via createRoot, components use JSX and props, App lifts state up and derives the visible list. Run it with pnpm dev.',
+    files: ['playground/vite-react/src/main.jsx', 'playground/vite-react/src/App.jsx', 'playground/vite-react/README.md'],
   },
   {
     course: 'INT252', unit: 'II', topic: 'Reusable components, composition, conditional rendering',
@@ -82,6 +87,12 @@ export const COVERAGE: Coverage[] = [
     try: { label: 'Toggle Lab switches', href: '/lab/collection' },
   },
   {
+    course: 'INT252', unit: 'V', topic: 'Axios usage patterns',
+    how: 'A configured Axios instance (base URL, timeout, default headers) with a response interceptor that normalises errors; used by the Redux async thunk on the State lab page.',
+    files: ['src/features/lab/redux/api.ts'],
+    try: { label: 'State lab', href: '/lab/state' },
+  },
+  {
     course: 'INT252', unit: 'V', topic: 'React Query: caching, background sync, optimistic updates',
     how: 'Queries are keyed by filters, cached for 15 s and refetched every 10 s. Stock changes and deletes update the cache first and roll back on error.',
     files: ['src/features/lab/hooks/use-lab-inventory.ts', 'src/app/lab/studio/StockLedger.tsx'],
@@ -95,13 +106,19 @@ export const COVERAGE: Coverage[] = [
   },
   {
     course: 'INT252', unit: 'VI', topic: 'Context, Zustand, local vs global vs server state',
-    how: 'Theme uses Context. Moodboard and currency use Zustand with persist and selectors. Inventory is server state in React Query. Form values stay local. (Redux Toolkit is not used: Zustand covers this app’s needs.)',
-    files: ['src/features/lab/state/theme-context.tsx', 'src/features/lab/state/moodboard-store.ts'],
+    how: 'Theme uses Context. Moodboard and currency use Zustand with persist and selectors. Inventory is server state in React Query. Form values stay local. The State lab compares all of them in one table.',
+    files: ['src/features/lab/state/theme-context.tsx', 'src/features/lab/state/moodboard-store.ts', 'src/app/lab/state/page.tsx'],
     try: { label: 'Save to moodboard', href: '/lab/collection' },
   },
   {
+    course: 'INT252', unit: 'VI', topic: 'Redux Toolkit: slices, actions, selectors, async logic',
+    how: 'A quote builder runs on a createSlice reducer with typed hooks, memoised createSelector totals and a createAsyncThunk that loads the catalogue. An action log shows each action flowing through the store.',
+    files: ['src/features/lab/redux/quoteSlice.ts', 'src/features/lab/redux/store.ts', 'src/app/lab/state/StateLab.tsx'],
+    try: { label: 'State lab', href: '/lab/state' },
+  },
+  {
     course: 'INT252', unit: 'VI', topic: 'Debugging, env vars, production build',
-    how: 'Render counters pair with React DevTools Profiler. The edge health route reports NEXT_PUBLIC_LAB_ENV. The lab error boundary logs errors with their digest.',
+    how: 'Render counters pair with React DevTools Profiler. The edge health route reports NEXT_PUBLIC_LAB_ENV. Error boundaries log errors with their digest and report them to /api/log.',
     files: ['src/app/api/lab/health/route.ts', 'src/app/lab/error.tsx'],
     try: { label: 'Edge health', href: '/api/lab/health' },
   },
@@ -134,20 +151,22 @@ export const COVERAGE: Coverage[] = [
     try: { label: 'Add a piece', href: '/lab/studio' },
   },
   {
-    course: 'INT257', unit: 'III', topic: 'File upload',
-    how: 'Not in the lab: the production dashboard already uploads images to Supabase Storage. The lab uses colour swatches so it needs no storage keys.',
-    files: ['src/components/InventoryModal.tsx'], status: 'not-applicable',
+    course: 'INT257', unit: 'III', topic: 'File upload with Server Actions',
+    how: 'The lab studio sends FormData (fields plus a photo) to createItemAction. Zod checks type and size, the server sniffs the real file type from its bytes, and the photo is stored with the piece in one ORM transaction and served by /api/lab/media/[id].',
+    files: ['src/features/lab/actions.ts', 'src/features/lab/schema.ts', 'src/app/api/lab/media/[id]/route.ts'],
+    try: { label: 'Upload a photo', href: '/lab/studio' },
   },
   {
     course: 'INT257', unit: 'IV', topic: 'Sessions, protected routes, role-based access control',
-    how: 'An httpOnly cookie holds the lab role. Middleware redirects guests away from the studio; pages and handlers check permissions again. Guest, staff and admin see different controls.',
-    files: ['src/features/lab/auth.ts', 'src/middleware.ts', 'src/app/lab/studio/page.tsx'],
+    how: 'Live site: the Supabase session is kept in cookies (@supabase/ssr) and the middleware verifies the user before /dashboard and /admin render. Lab: an httpOnly cookie holds a mock role; guest, staff and admin see different controls.',
+    files: ['src/middleware.ts', 'src/lib/supabase-middleware.ts', 'src/features/lab/auth.ts'],
     try: { label: 'Switch role', href: '/lab/sign-in' },
   },
   {
-    course: 'INT257', unit: 'IV', topic: 'Database layer, CRUD, validation, env vars',
-    how: 'An in-memory repository stands in for the ORM so the lab runs without credentials; the production app keeps Supabase. All CRUD inputs pass through Zod.',
-    files: ['src/features/lab/data/store.ts'], status: 'partial',
+    course: 'INT257', unit: 'IV', topic: 'ORM, database connectivity, CRUD, data validation',
+    how: 'Drizzle ORM schema for the production tables and the lab tables. The lab runs real SQL through Drizzle on PGlite (PostgreSQL compiled to WebAssembly): filtered selects, inserts with returning, transactions, updates, cascading deletes. Inputs pass through Zod; the tables add CHECK constraints.',
+    files: ['src/db/schema.ts', 'src/features/lab/data/repository.ts', 'src/features/lab/data/repository.test.ts'],
+    try: { label: 'Add a piece', href: '/lab/studio' },
   },
   {
     course: 'INT257', unit: 'V', topic: 'Image optimisation, Metadata API, lazy loading, SEO',
@@ -161,8 +180,19 @@ export const COVERAGE: Coverage[] = [
     try: { label: 'Click any card', href: '/lab/collection' },
   },
   {
+    course: 'INT257', unit: 'V', topic: 'Performance monitoring and error logging',
+    how: 'useReportWebVitals sends LCP, INP, CLS, FCP and TTFB to /api/log; error boundaries and global error listeners report client errors there too. The endpoint validates with Zod and writes structured JSON logs.',
+    files: ['src/components/WebVitals.tsx', 'src/lib/client-telemetry.ts', 'src/app/api/log/route.ts'],
+  },
+  {
     course: 'INT257', unit: 'VI', topic: 'Internationalisation',
-    how: 'Prices format through Intl.NumberFormat in en-IN, en-US or de-DE depending on the chosen currency. Full locale routing is not included.',
-    files: ['src/features/lab/utils/format.ts'], status: 'partial',
+    how: 'Locale routing at /lab/i18n/[lang] for English, Hindi and French: static pages per language, server-side dictionaries loaded per locale, Intl formatting of prices, dates and plurals, and middleware that picks a language from Accept-Language.',
+    files: ['src/app/lab/i18n/[lang]/page.tsx', 'src/features/lab/i18n/config.ts', 'src/middleware.ts'],
+    try: { label: 'Open in your language', href: '/lab/i18n' },
+  },
+  {
+    course: 'INT257', unit: 'VI', topic: 'Testing overview',
+    how: 'Vitest unit and integration tests (pnpm test, run in CI) cover schemas, formatting, RBAC, locale matching, the Redux slice and ORM CRUD. Playwright end-to-end tests (pnpm test:e2e) cover the storefront, protected routes, the studio upload, i18n and the State lab.',
+    files: ['vitest.config.ts', 'playwright.config.ts', 'e2e/'],
   },
 ];

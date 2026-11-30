@@ -11,8 +11,8 @@ import { getItem } from '@/features/lab/data/store';
  */
 export const dynamic = 'force-dynamic';
 
-export default function QuickView({ params }: { params: { id: string } }) {
-  const item = getItem(params.id);
+export default async function QuickView({ params }: { params: { id: string } }) {
+  const item = await getItem(params.id);
   if (!item) notFound();
   return (
     <Modal label={`${item.name} quick view`}>

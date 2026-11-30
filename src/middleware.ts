@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { can, isRole, LAB_ROLE_COOKIE } from '@/features/lab/auth';
+import { supabaseForMiddleware } from '@/lib/supabase-middleware';
+import { isProtectedPath } from '@/lib/protected-paths';
+import { LOCALE_COOKIE, isLocale, matchLocale } from '@/features/lab/i18n/config';
 
 function applySecurityHeaders(response: NextResponse): NextResponse {
   // 🛡️ Security Headers
@@ -45,7 +48,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // 3️⃣ Distributed Rate Limiting (Redis-Backed) — Fail-open when Redis unreachable
-  if (path.startsWith('/api/admin') || path.startsWith('/api/inventory') || path.startsWith('/api/auth')) {
+  if (path.startsWith('/api/admin') || path.startsWith('/api/inventory') || path.startsWith('/api/auth') || path === '/api/log') {
     try {
       const { ratelimit } = await import('@/lib/rate-limit');
       const result = await ratelimit.limit(ip);
@@ -106,6 +109,57 @@ export async function middleware(request: NextRequest) {
         }
     } catch (e) {
         // Ignore decode errors here, let API fail it proper.
+    }
+  }
+
+  // 5️⃣ Protected app routes: /dashboard and /admin need a signed-in Supabase user.
+  //    The session lives in cookies (via @supabase/ssr), so it is verified here,
+  //    on the server, before the page renders. Admin *rights* are still enforced
+  //    by the admin APIs (403 for non-admins).
+  if (isProtectedPath(path)) {
+    // Google sign-in returns to /dashboard?code=…: exchange the PKCE code for a
+    // session cookie here, then continue to the same URL without the code.
+    const code = request.nextUrl.searchParams.get('code');
+    if (code) {
+      const clean = request.nextUrl.clone();
+      clean.searchParams.delete('code');
+      const redirect = NextResponse.redirect(clean);
+      const exchange = supabaseForMiddleware(request, redirect);
+      if (exchange) {
+        const { error } = await exchange.auth.exchangeCodeForSession(code).catch((e: Error) => ({ error: e }));
+        if (!error) return applySecurityHeaders(redirect);
+      }
+    }
+
+    let signedIn = false;
+    const supabase = supabaseForMiddleware(request, response);
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getUser(); // verified with Supabase Auth, not just decoded
+        signedIn = Boolean(data.user);
+      } catch {
+        signedIn = false; // auth service unreachable: fail closed for protected pages
+      }
+    }
+    if (!signedIn) {
+      const login = new URL('/login', request.url);
+      login.searchParams.set('next', path);
+      return applySecurityHeaders(NextResponse.redirect(login));
+    }
+  }
+
+  // 6️⃣ Lab i18n: /lab/i18n (or an unsupported language code) goes to the best
+  //    language for this visitor: their saved choice, else Accept-Language.
+  const localeMatch = path.match(/^\/lab\/i18n(?:\/([^/]+))?\/?$/);
+  if (localeMatch) {
+    const requested = localeMatch[1];
+    if (isLocale(requested)) {
+      // Remember the language the visitor last chose.
+      response.cookies.set(LOCALE_COOKIE, requested, { path: '/lab', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+    } else {
+      const saved = request.cookies.get(LOCALE_COOKIE)?.value;
+      const lang = isLocale(saved) ? saved : matchLocale(request.headers.get('accept-language'));
+      return applySecurityHeaders(NextResponse.redirect(new URL(`/lab/i18n/${lang}`, request.url)));
     }
   }
 

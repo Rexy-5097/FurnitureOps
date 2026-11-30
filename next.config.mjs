@@ -45,6 +45,13 @@ const nextConfig = {
             },
         ],
     },
+    experimental: {
+        // PGlite ships a WebAssembly Postgres build; load it from node_modules at
+        // runtime instead of bundling it, so its .wasm/.data files resolve.
+        serverComponentsExternalPackages: ['@electric-sql/pglite'],
+        // Lab studio photos (≤ 2 MB) are sent to a Server Action as FormData.
+        serverActions: { bodySizeLimit: '3mb' },
+    },
 };
 
 export default withPWA(nextConfig);

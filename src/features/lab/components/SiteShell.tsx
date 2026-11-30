@@ -55,7 +55,17 @@ const COPY: Record<SiteKind, SiteCopy> = {
     ],
     footerColumns: [
       { title: 'Shop', links: shopLinks('/lab/collection') },
-      { title: 'Lab', links: [['Studio', '/lab/studio'], ['Hooks bench', '/lab/bench'], ['Syllabus map', '/lab/syllabus'], ['Sign in', '/lab/sign-in']] },
+      {
+        title: 'Lab',
+        links: [
+          ['Studio', '/lab/studio'],
+          ['Hooks bench', '/lab/bench'],
+          ['State lab (Redux)', '/lab/state'],
+          ['Languages (i18n)', '/lab/i18n'],
+          ['Syllabus map', '/lab/syllabus'],
+          ['Sign in', '/lab/sign-in'],
+        ],
+      },
       { title: 'Developers', links: [['Inventory API', '/api/lab/inventory'], ['Edge health', '/api/lab/health'], ['Live store', '/']] },
     ],
     footerNote: ['© 2026 FurnitureOps. Design lab for INT252 × INT257.', 'Next.js 14 · React Query · Zustand · Zod'],
