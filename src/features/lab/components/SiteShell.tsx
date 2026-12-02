@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { AnimatePresence, MotionConfig, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ThemeProvider, useTheme } from '../state/theme-context';
 import { SiteProvider, useSite, type SiteKind } from '../state/site-context';
@@ -14,6 +15,7 @@ import { CATEGORIES } from '../schema';
 import { CATEGORY_LABELS } from '../categories';
 import { cx } from '../utils/format';
 import { CONTAINER } from './StateViews';
+import SmoothScroll from './SmoothScroll';
 
 // Code splitting / lazy loading: the drawer's JS is only fetched when opened.
 const MoodboardDrawer = dynamic(() => import('./MoodboardDrawer'), { ssr: false });
@@ -93,18 +95,22 @@ export default function SiteShell({
     <SiteProvider kind={site}>
       <ThemeProvider>
         {(theme) => (
-          <div data-theme={theme} className='lab-root flex min-h-screen flex-col bg-lab-paper font-body text-lab-ink antialiased'>
-            <a href="#site-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-lab-forest focus:px-4 focus:py-2 focus:text-lab-on-dark">
-              Skip to content
-            </a>
-            <UtilityBar copy={COPY[site].utility} />
-            <Header site={site} labRole={labRole} />
-            <div id="site-main" className="flex-1">
-              {children}
+          <MotionConfig reducedMotion="user">
+            <SmoothScroll />
+            <div data-theme={theme} className="lab-root flex min-h-screen flex-col bg-lab-paper font-body text-lab-ink antialiased">
+              <a href="#site-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-lab-btn focus:px-4 focus:py-2 focus:text-lab-on-btn">
+                Skip to content
+              </a>
+              <UtilityBar copy={COPY[site].utility} />
+              <Header site={site} labRole={labRole} />
+              <div id="site-main" className="flex-1">
+                {children}
+              </div>
+              <Footer site={site} />
+              <DrawerHost />
+              <div className="lab-grain" aria-hidden />
             </div>
-            <Footer site={site} />
-            <DrawerHost />
-          </div>
+          </MotionConfig>
         )}
       </ThemeProvider>
     </SiteProvider>
@@ -193,17 +199,20 @@ const ICONS = {
   ),
 };
 
-const iconButton = 'relative flex h-10 w-10 items-center justify-center rounded-full text-lab-ink transition-colors hover:bg-lab-ink/[0.06]';
+const iconButton =
+  'relative flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform] duration-300 hover:bg-[rgb(127_127_127/0.14)] active:scale-95';
 
 function UtilityBar({ copy: [left, right] }: { copy: [ReactNode, ReactNode] }) {
   return (
-    <div className="bg-lab-forest text-lab-on-dark">
-      <div className={cx(CONTAINER, 'flex h-9 items-center justify-between gap-4 text-[12px] font-semibold')}>
+    <div className="relative z-50 bg-lab-forest text-lab-on-dark">
+      <div className={cx(CONTAINER, 'flex h-9 items-center justify-between gap-4 text-[12px] font-semibold tracking-wide')}>
         <p className="flex min-w-0 items-center gap-2">
-          <Icon d={ICONS.spark} size={14} />
+          <span className="text-lab-mint">
+            <Icon d={ICONS.spark} size={14} />
+          </span>
           <span className="truncate">{left}</span>
         </p>
-        <p className="hidden shrink-0 sm:block">{right}</p>
+        <p className="hidden shrink-0 text-lab-on-dark/75 sm:block">{right}</p>
       </div>
     </div>
   );
@@ -220,33 +229,61 @@ function Header({ site, labRole }: { site: SiteKind; labRole: Role }) {
   const home = site === 'lab' ? '/lab' : '/';
   const searchHref = site === 'lab' ? '/lab/collection?focus=search' : '/shop?focus=search';
 
+  // Over the home hero the header is transparent; once you scroll it turns to
+  // glass. Scrolling down hides it, scrolling up brings it back.
+  const overlay = pathname === home;
+  const { scrollY } = useScroll();
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const previous = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 24);
+    if (y > 320 && y > previous + 2) setHidden(true);
+    else if (y < previous - 2 || y <= 320) setHidden(false);
+  });
+
   // Close the menu whenever the route changes.
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  const clear = overlay && !scrolled && !menuOpen;
   const isActive = ({ href, match = 'prefix' }: NavItem) =>
     match === 'never' ? false : match === 'exact' ? pathname === href : pathname.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-lab-line/70 bg-lab-paper/95 backdrop-blur">
+    <motion.header
+      animate={hidden && !menuOpen ? { y: '-100%', opacity: 0 } : { y: '0%', opacity: 1 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className={cx(
+        'sticky top-0 z-40 transition-[background-color,color,box-shadow] duration-500',
+        clear ? 'bg-transparent text-lab-on-dark' : 'lab-glass text-lab-ink',
+      )}
+    >
       <div className={cx(CONTAINER, 'flex h-16 items-center gap-3 sm:h-[72px] sm:gap-6')}>
-        <Link href={home} className="shrink-0 font-brand text-[1.6rem] leading-none sm:text-[1.95rem]" aria-label="FurnitureOps home">
-          FurnitureOps
+        <Link href={home} className="group shrink-0 font-brand text-[1.65rem] leading-none sm:text-[2rem]" aria-label="FurnitureOps home">
+          Furniture<em className="italic text-lab-rose transition-colors duration-500 group-hover:text-lab-teal">Ops</em>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item) ? 'page' : undefined}
-              className={cx(
-                'whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-semibold transition-colors',
-                isActive(item) ? 'bg-lab-ink/[0.07]' : 'text-lab-muted hover:text-lab-ink',
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav aria-label="Main" className="ml-4 hidden items-center gap-1 xl:flex">
+          {nav.map((item) => {
+            const active = isActive(item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cx('relative isolate whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold transition-opacity', active ? '' : 'opacity-70 hover:opacity-100')}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className={cx('absolute inset-0 -z-10 rounded-full', clear ? 'bg-white/15' : 'bg-lab-ink/[0.07]')}
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="ml-auto flex items-center sm:gap-1">
@@ -255,11 +292,22 @@ function Header({ site, labRole }: { site: SiteKind; labRole: Role }) {
           </Link>
           <CurrencySelect />
           <button type="button" onClick={toggleTheme} className={cx(iconButton, 'hidden sm:flex')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-            <Icon d={theme === 'dark' ? ICONS.sun : ICONS.moon} />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ rotate: -90, opacity: 0, filter: 'blur(4px)' }}
+                animate={{ rotate: 0, opacity: 1, filter: 'blur(0px)' }}
+                exit={{ rotate: 90, opacity: 0, filter: 'blur(4px)' }}
+                transition={{ duration: 0.3 }}
+                className="flex"
+              >
+                <Icon d={theme === 'dark' ? ICONS.sun : ICONS.moon} />
+              </motion.span>
+            </AnimatePresence>
           </button>
           <Link href={account.href} className={iconButton} aria-label={account.label} title={account.label}>
             <Icon d={ICONS.user} />
-            {account.signedIn && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-lab-moss ring-2 ring-lab-paper" aria-hidden />}
+            {account.signedIn && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-lab-teal ring-2 ring-lab-paper" aria-hidden />}
           </Link>
           <MoodboardButton />
           <button
@@ -275,27 +323,37 @@ function Header({ site, labRole }: { site: SiteKind; labRole: Role }) {
         </div>
       </div>
 
-      {menuOpen && (
-        <div id="site-menu" className="border-t border-lab-line bg-lab-paper xl:hidden">
-          <nav aria-label="Menu" className={cx(CONTAINER, 'grid gap-1 py-4')}>
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item) ? 'page' : undefined}
-                className={cx('rounded-xl px-3 py-3 text-base font-semibold', isActive(item) ? 'bg-lab-ink/[0.06]' : 'text-lab-muted')}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <button type="button" onClick={toggleTheme} className="rounded-xl px-3 py-3 text-left text-base font-semibold text-lab-muted sm:hidden">
-              {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-            </button>
-            {account.signOut && <div className="px-3 pt-2">{account.signOut}</div>}
-          </nav>
-        </div>
-      )}
-    </header>
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            id="site-menu"
+            initial={{ height: 0, opacity: 0, filter: 'blur(8px)' }}
+            animate={{ height: 'auto', opacity: 1, filter: 'blur(0px)' }}
+            exit={{ height: 0, opacity: 0, filter: 'blur(8px)' }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden border-t border-lab-line/70 xl:hidden"
+          >
+            <nav aria-label="Menu" className={cx(CONTAINER, 'grid gap-1 py-5')}>
+              {nav.map((item, i) => (
+                <motion.div key={item.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i + 0.1 }}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item) ? 'page' : undefined}
+                    className={cx('block rounded-2xl px-3 py-2.5 font-display text-[1.9rem] leading-none', isActive(item) ? 'text-lab-rose-ink' : '')}
+                  >
+                    {item.label}
+                  </Link>
+                </motion.div>
+              ))}
+              <button type="button" onClick={toggleTheme} className="rounded-xl px-3 py-3 text-left text-base font-semibold text-lab-muted sm:hidden">
+                {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              </button>
+              {account.signOut && <div className="px-3 pt-2">{account.signOut}</div>}
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.header>
   );
 }
 
@@ -310,7 +368,7 @@ function CurrencySelect() {
       <select
         value={hydrated ? currency : priceBase}
         onChange={(e) => setCurrency(e.target.value as Currency)}
-        className="h-10 cursor-pointer rounded-full bg-transparent px-2 text-[13px] font-semibold text-lab-ink hover:bg-lab-ink/[0.06]"
+        className="h-10 cursor-pointer rounded-full bg-transparent px-2 text-[13px] font-semibold text-current transition-colors hover:bg-[rgb(127_127_127/0.14)] [&>option]:text-[#102925]"
       >
         <option value="USD">$ USD</option>
         <option value="INR">₹ INR</option>
@@ -329,7 +387,7 @@ function MoodboardButton() {
     <button type="button" onClick={() => setOpen(true)} className={iconButton} aria-label={`Moodboard, ${shown} saved`}>
       <Icon d={ICONS.heart} />
       {shown > 0 && (
-        <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-lab-accent px-1 text-[10px] font-bold text-white">
+        <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-lab-rose px-1 text-[10px] font-bold text-[#102925]">
           {shown}
         </span>
       )}
@@ -345,22 +403,30 @@ function DrawerHost() {
 function Footer({ site }: { site: SiteKind }) {
   const { footerColumns, footerNote } = COPY[site];
   return (
-    <footer className="mt-24 bg-lab-forest text-lab-on-dark">
-      <div className={cx(CONTAINER, 'grid gap-12 py-16 lg:grid-cols-12')}>
+    <footer className="relative mt-32 overflow-hidden bg-lab-forest text-lab-on-dark">
+      <div className={cx(CONTAINER, 'grid gap-12 pb-12 pt-20 lg:grid-cols-12')}>
         <div className="lg:col-span-5">
-          <p className="font-brand text-[2rem] leading-none">FurnitureOps</p>
-          <p className="mt-6 font-display text-[2.6rem] leading-[1.05]">
+          <p className="font-display text-[clamp(2.4rem,4vw,3.4rem)] leading-[1.02]">
             Honest furniture.
-            <em className="block italic opacity-60">Tracked to the last unit.</em>
+            <em className="block italic text-lab-peach">Tracked to the last unit.</em>
           </p>
+          <Link
+            href={site === 'lab' ? '/lab/collection' : '/shop'}
+            className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-lab-on-dark px-6 text-sm font-semibold text-[#102925] transition-transform duration-300 hover:-translate-y-0.5"
+          >
+            Browse the floor
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </Link>
         </div>
         {footerColumns.map(({ title, links }) => (
           <nav key={title} aria-label={title} className="lg:col-span-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-60">{title}</p>
-            <ul className="mt-4 space-y-2.5 text-[15px]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-lab-mint">{title}</p>
+            <ul className="mt-5 space-y-3 text-[15px]">
               {links.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href} className="opacity-90 hover:underline hover:underline-offset-4">
+                  <Link href={href} className="lab-link text-lab-on-dark/85 transition-colors hover:text-lab-on-dark">
                     {label}
                   </Link>
                 </li>
@@ -369,8 +435,17 @@ function Footer({ site }: { site: SiteKind }) {
           </nav>
         ))}
       </div>
+
+      {/* Oversized wordmark in the four brand colours, cropped by the page edge. */}
+      <p
+        aria-hidden
+        className="pointer-events-none select-none whitespace-nowrap bg-[linear-gradient(90deg,rgb(var(--lab-rose)),rgb(var(--lab-peach))_35%,rgb(var(--lab-mint))_65%,rgb(var(--lab-teal)))] bg-clip-text text-center font-display text-[18.5vw] font-medium leading-[0.8] tracking-[-0.04em] text-transparent"
+      >
+        FurnitureOps
+      </p>
+
       <div className="border-t border-white/10">
-        <div className={cx(CONTAINER, 'flex flex-col gap-2 py-6 text-[13px] opacity-70 sm:flex-row sm:justify-between')}>
+        <div className={cx(CONTAINER, 'flex flex-col gap-2 py-6 text-[13px] text-lab-on-dark/65 sm:flex-row sm:justify-between')}>
           <p>{footerNote[0]}</p>
           <p>{footerNote[1]}</p>
         </div>

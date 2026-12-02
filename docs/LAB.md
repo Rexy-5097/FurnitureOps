@@ -6,14 +6,68 @@ so it needs **no Supabase or Upstash keys**, and it does not change `/`, `/dashb
 
 ## Design direction
 
-The storefront follows a soft retail layout: a dark green utility bar, a cream header,
-a deep plum hero with a pill search and quick links, a cut-out category grid, white
-product cards on cream, three promo cards, sage/sand benefit tiles, a sage newsletter
-band and a dark green footer. Type pairs Cormorant Garamond (headings, wordmark, prices,
-italic accents) with Manrope (UI and body), both self-hosted via `next/font`. Colours are tokens in `src/features/lab/lab.css`; light is the
-default and dark is opt-in from the header.
+An editorial, gallery-like storefront on warm ivory. Type pairs **Cantarell**
+(headings, UI, body, prices, the "Furniture" in the wordmark) with **Playwrite FR Trad**
+for handwritten accents: every italic line inside a heading, the wordmark's "Ops", the
+materials marquee and the footer tagline. Both are self-hosted at build time:
+Cantarell through `next/font/google`, Playwrite FR Trad through `next/font/local` from
+the `@fontsource/playwrite-fr-trad` package (Next 14.2's Google font list predates it).
+Font roles live in `src/features/lab/fonts.ts` and the Type section of `lab.css`.
 
-All names, copy and imagery are FurnitureOps' own; no third-party brand assets are used.
+**Palette.** Four brand colours, used as accents: rose `#d46d7a`, peach `#eea78c`,
+mint `#b4cdc2` and teal `#00b49b`. Text and dark surfaces use a deep teal-ink
+(`#102925`) derived from the teal, and small text uses darker "ink" variants of the
+rose and teal so it passes contrast. All colours are tokens in
+`src/features/lab/lab.css`; light is the default and dark is opt-in from the header.
+
+**Home page, top to bottom.** Full-bleed photo hero under a transparent header ·
+materials marquee · statement with live counts · "shop by room" photo bento ·
+floor favourites · pinned horizontal room gallery · craft story · closing search band
+· footer with a four-colour wordmark.
+
+**Motion** (`src/features/lab/components/motion.tsx`, `home-motion.tsx`, Framer Motion):
+
+| Effect | Where |
+| --- | --- |
+| Hero photo pulls into focus on load; zooms, blurs and darkens as you scroll away | Home hero |
+| Headlines reveal word by word out of a mask, de-blurring | Section titles, product name |
+| Blur-to-sharp scroll reveals, staggered | Cards, stats, lists |
+| Photos fade in from a soft blur once loaded; parallax inside their frames | Bento, craft story, banners |
+| Directional motion blur from scroll velocity (SVG `feGaussianBlur`) | Materials marquee, room gallery |
+| Vertical scroll drives a horizontal gallery (pinned on large screens, swipe on touch) | "Picture it at home" |
+| Header hides on scroll down, returns on scroll up, turns to glass over content | Every page |
+| Active nav and filter pills glide between items (`layoutId`) | Header, shop filters |
+| Grid re-flows with layout animation when filters change | Shop |
+
+Everything animates `transform`, `opacity` or `filter` only, and
+`MotionConfig reducedMotion="user"` (plus CSS `prefers-reduced-motion`) turns movement
+off for visitors who ask their OS for less motion.
+
+**Performance rules** (measured with a headless Edge scroll benchmark, desktop and a
+4×-throttled phone):
+
+- Parallax and the hero's scroll-away effects are native CSS scroll-driven animations
+  (`animation-timeline`, in `lab.css`), so they run on the compositor with no JavaScript
+  per frame. Browsers without support show them still.
+- Never animate a blur over a photo. Photos reveal with transform/opacity
+  (`<Reveal blur={0}>`); the hero's scroll "soften" crossfades to a pre-blurred 64px copy.
+- Photos load as a ~1 KB blurred preview and fade to the full image; the preview is
+  removed once the photo has settled.
+- Motion blur (SVG filter) is attached only while something is moving fast, its strength
+  is quantised, and the marquee skips it on touch screens.
+- The marquee stops ticking off screen; its soft edges are static overlays, not a mask.
+- No full-screen blend modes (the film grain is a plain texture, hidden on phones), and
+  the header glass uses a smaller backdrop blur on phones.
+- Page changes don't remount the site shell; `main` gets a short CSS settle instead.
+- Inertia scrolling (Lenis, `SmoothScroll.tsx`) on mouse/trackpad only, stepped from
+  Framer Motion's frame loop; touch keeps native momentum, and studio screens
+  (`/dashboard`, `/admin`, `/lab/studio`) keep plain native scrolling.
+
+**Photography.** The home page, shop banner and sign-in page use stock photos from
+[Unsplash](https://unsplash.com) (free under the Unsplash licence), listed with alt text
+in `src/features/lab/photos.ts` and served through `next/image` with a custom loader
+that asks Unsplash's CDN for exactly the width needed, as AVIF/WebP. Product images still come from inventory uploads; pieces without
+a photo get the tinted illustration.
 
 ## Run it
 

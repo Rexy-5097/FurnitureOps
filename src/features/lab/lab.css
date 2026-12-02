@@ -1,49 +1,78 @@
-/* FurnitureOps Lab — soft retail theme tokens (RGB triplets for Tailwind alpha). */
+/* FurnitureOps theme tokens (RGB triplets so Tailwind can add alpha).
+   Brand palette: rose #d46d7a · peach #eea78c · mint #b4cdc2 · teal #00b49b.
+   Text and dark surfaces use a deep teal-ink derived from the teal, so the
+   four brand colours read as accents on a warm ivory page. */
 
 .lab-root {
-  --lab-paper: 255 246 234; /* cream page */
-  --lab-surface: 255 255 255; /* white cards */
-  --lab-ink: 41 39 37;
-  --lab-muted: 112 106 99;
-  --lab-line: 234 223 208;
-  --lab-accent: 150 84 52; /* terracotta */
-  --lab-moss: 86 112 92; /* in-stock green */
-  --lab-danger: 170 60 48;
-  --lab-plum: 64 26 34; /* hero */
-  --lab-forest: 30 56 44; /* bar, footer, primary buttons */
-  --lab-sage: 222 228 218; /* benefit tiles */
-  --lab-sand: 236 229 218; /* benefit tiles */
-  --lab-on-dark: 255 246 234;
+  --lab-paper: 250 246 241; /* warm ivory page */
+  --lab-surface: 255 253 250; /* cards */
+  --lab-ink: 16 41 37; /* deep teal-ink text */
+  --lab-muted: 86 104 99;
+  --lab-line: 229 221 211;
+
+  --lab-rose: 212 109 122; /* #d46d7a */
+  --lab-peach: 238 167 140; /* #eea78c */
+  --lab-mint: 180 205 194; /* #b4cdc2 */
+  --lab-teal: 0 180 155; /* #00b49b */
+  --lab-rose-ink: 164 66 82; /* rose dark enough for small text */
+  --lab-teal-ink: 0 118 102; /* teal dark enough for small text */
+
+  --lab-accent: var(--lab-rose-ink); /* used for small text and white-on-accent badges */
+  --lab-moss: var(--lab-teal-ink); /* in stock */
+  --lab-danger: 176 52 52;
+  --lab-plum: 16 41 37;
+  --lab-forest: 16 41 37; /* utility bar, footer */
+  --lab-sage: 221 233 227; /* mint tint tiles */
+  --lab-sand: 250 226 215; /* peach tint tiles */
+  --lab-on-dark: 250 246 241;
+  --lab-btn: 16 41 37; /* primary button */
+  --lab-on-btn: 250 246 241;
+
+  --lab-shadow: 16 41 37;
   color-scheme: light;
 }
 
 .lab-root[data-theme='dark'] {
-  --lab-paper: 24 22 20;
-  --lab-surface: 34 32 29;
-  --lab-ink: 240 233 222;
-  --lab-muted: 166 157 145;
-  --lab-line: 58 53 47;
-  --lab-accent: 218 150 112;
-  --lab-moss: 150 180 156;
-  --lab-danger: 228 120 104;
-  --lab-plum: 52 22 29;
-  --lab-forest: 21 40 32;
-  --lab-sage: 38 46 40;
-  --lab-sand: 44 40 35;
-  --lab-on-dark: 255 246 234;
+  --lab-paper: 10 22 20;
+  --lab-surface: 17 33 30;
+  --lab-ink: 235 242 238;
+  --lab-muted: 150 171 165;
+  --lab-line: 37 57 53;
+
+  --lab-rose: 226 128 140;
+  --lab-peach: 240 176 152;
+  --lab-mint: 180 205 194;
+  --lab-teal: 0 196 170;
+  --lab-rose-ink: 238 150 161;
+  --lab-teal-ink: 92 222 199;
+
+  --lab-danger: 236 120 110;
+  --lab-plum: 6 15 14;
+  --lab-forest: 6 15 14;
+  --lab-sage: 25 46 41;
+  --lab-sand: 48 33 30;
+  --lab-on-dark: 250 246 241;
+  --lab-btn: 235 242 238;
+  --lab-on-btn: 10 22 20;
+
+  --lab-shadow: 0 0 0;
   color-scheme: dark;
 }
 
-/* Display type: every page title and section heading uses the serif.
-   Cormorant runs small, so it gets a touch more size and tighter tracking. */
+/* ── Type ─────────────────────────────────────────────────── */
+
+/* Display type: titles and section headings in Cantarell, light and tightly
+   tracked. Cantarell has a tall x-height, so font-size-adjust keeps display
+   sizes calm and consistent with the scale the layout was built on. */
 .lab-root h1,
 .lab-root h2,
 .lab-root .font-display {
-  font-family: var(--font-lab-display), Georgia, serif;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  font-feature-settings: 'kern', 'liga', 'dlig';
-  font-variant-numeric: lining-nums; /* even figures for prices and stats */
+  font-family: var(--font-lab-sans), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  font-size-adjust: 0.42;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
 }
 
 .lab-root h1 {
@@ -51,26 +80,157 @@
 }
 
 .lab-root .font-brand {
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--font-lab-sans), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-size-adjust: 0.42;
 }
 
-/* Manrope for UI copy: slightly tighter for a crisper feel. */
+/* Handwritten accents: every italic line inside a heading or display text
+   (and the wordmark's "Ops") is set in Playwrite FR Trad. The script has no
+   italic, so it stays upright; it runs large, so it is scaled down a touch. */
+.lab-root :is(h1, h2, h3, .font-display, .font-brand) :is(em, .italic),
+.lab-root .font-display.italic,
+.lab-root .font-script {
+  font-family: var(--font-lab-script), cursive;
+  font-style: normal;
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0;
+}
+.lab-root :is(h1, h2, h3, .font-display, .font-brand) :is(em, .italic) {
+  font-size: 0.74em;
+  line-height: 1.35;
+}
+/* A script line on its own row: a little air above (its capitals loop up
+   into the line before) and below (long descenders). */
+.lab-root :is(h1, h2, h3, .font-display) :is(em, .italic).block {
+  margin-top: 0.08em;
+  padding-bottom: 0.12em;
+}
+/* The wordmark's "Ops": smaller and lifted so it sits on the same baseline. */
+.lab-root .font-brand :is(em, .italic) {
+  font-size: 0.64em;
+  line-height: 1;
+  margin-left: 0.04em;
+}
+
+/* Word-reveal masks clip each word; give the script's loops and descenders room. */
+.lab-root :is(em, .italic) > .overflow-hidden {
+  padding: 0.18em 0.14em 0.32em;
+  margin: -0.18em -0.14em -0.32em;
+}
+
+.lab-root p {
+  text-wrap: pretty;
+}
+
+/* Cantarell for UI copy: a hair tighter for a crisper feel. */
 .lab-root {
-  font-feature-settings: 'ss01', 'cv11';
+  font-family: var(--font-lab-sans), system-ui, sans-serif;
   letter-spacing: -0.005em;
 }
 
 .lab-root ::selection {
-  background: rgb(var(--lab-accent) / 0.22);
+  background: rgb(var(--lab-peach) / 0.45);
 }
 
 .lab-root :focus-visible {
-  outline: 2px solid rgb(var(--lab-accent));
+  outline: 2px solid rgb(var(--lab-teal));
   outline-offset: 3px;
 }
 
-/* Hide the scrollbar on horizontally scrolling chip rows */
+/* ── Surfaces ─────────────────────────────────────────────── */
+
+/* Fine film grain over the whole page so flat colour never looks digital.
+   Plain low-opacity texture on its own compositor layer: no blend mode, so the
+   page underneath is never re-composited through it while scrolling. */
+.lab-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  opacity: 0.035;
+  transform: translateZ(0);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.lab-root[data-theme='dark'] .lab-grain {
+  opacity: 0.025;
+  filter: invert(1);
+}
+
+/* Glass header: blurred page behind, hairline edge, soft inner highlight. */
+.lab-glass {
+  background: rgb(var(--lab-paper) / 0.72);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 -1px 0 rgb(var(--lab-line) / 0.8),
+    0 10px 30px -24px rgb(var(--lab-shadow) / 0.5);
+}
+
+/* Phones: lighter glass (a smaller backdrop blur is far cheaper to composite
+   at 3x pixel density) and no grain, which is barely visible on small screens. */
+@media (max-width: 767px), (pointer: coarse) {
+  .lab-glass {
+    background: rgb(var(--lab-paper) / 0.9);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .lab-grain {
+    display: none;
+  }
+}
+
+/* Tinted, layered shadows that follow one light source (top-left). */
+.lab-lift {
+  box-shadow:
+    0 1px 2px rgb(var(--lab-shadow) / 0.05),
+    0 12px 32px -18px rgb(var(--lab-shadow) / 0.28);
+}
+
+/* Primary button: ink pill; on hover a teal fill sweeps in from the left. */
+.lab-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color 0.35s ease,
+    transform 0.2s ease;
+}
+.lab-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(var(--lab-teal));
+  transform: translateX(-101%);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lab-btn:hover::before {
+  transform: translateX(0);
+}
+.lab-btn:hover {
+  color: rgb(16 41 37);
+}
+.lab-btn:active {
+  transform: scale(0.98);
+}
+
+/* Underline that draws in from the left on hover. */
+.lab-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lab-link:hover {
+  background-size: 100% 1px;
+}
+
+/* Hide the scrollbar on horizontally scrolling rows */
 .lab-scroll-x {
   scrollbar-width: none;
 }
@@ -78,23 +238,158 @@
   display: none;
 }
 
+/* ── Motion ───────────────────────────────────────────────── */
+
 .lab-rise {
-  animation: lab-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: lab-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes lab-rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(18px);
+    filter: blur(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
   }
 }
 
+/* Endless marquee for CSS-only use (the home page uses the JS version). */
+@keyframes lab-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes lab-scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(200%);
+  }
+}
+
+.lab-scroll-cue {
+  animation: lab-scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Hero photo pulls into focus once, on load (a CSS animation, so it runs on
+   the compositor while the page is still hydrating). */
+@keyframes lab-focus-pull {
+  from {
+    transform: scale(1.12);
+    filter: blur(14px);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+.lab-focus-pull {
+  animation: lab-focus-pull 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Page entrance on every navigation: a short settle, no fade (a fade from 0
+   would delay Largest Contentful Paint). Fill mode "backwards" leaves no
+   transform behind, so fixed and sticky descendants keep working afterwards. */
+@keyframes lab-page-in {
+  from {
+    transform: translateY(14px);
+  }
+}
+.lab-root main {
+  animation: lab-page-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* ── Scroll-driven effects (native, off the main thread) ──────── */
+
+@keyframes lab-parallax {
+  from {
+    transform: translate3d(0, calc(var(--parallax, 10%) * -1), 0);
+  }
+  to {
+    transform: translate3d(0, var(--parallax, 10%), 0);
+  }
+}
+@keyframes lab-hero-media {
+  to {
+    transform: scale(1.14);
+  }
+}
+@keyframes lab-fade-to-1 {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lab-hero-shade {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes lab-hero-copy {
+  to {
+    transform: translate3d(0, -30%, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .lab-parallax {
+      animation: lab-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+    .lab-hero-media {
+      animation: lab-hero-media linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+    .lab-hero-soft {
+      animation: lab-fade-to-1 linear both;
+      animation-timeline: scroll(root);
+      animation-range: 8vh 90vh;
+    }
+    .lab-hero-shade {
+      animation: lab-hero-shade linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+    .lab-hero-copy {
+      animation: lab-hero-copy linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+  }
+}
+
+/* Lenis inertia scrolling (see SmoothScroll.tsx). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lab-rise {
+  .lab-rise,
+  .lab-scroll-cue,
+  .lab-focus-pull,
+  .lab-root main {
     animation: none;
+  }
+  .lab-btn::before {
+    transition: none;
   }
 }

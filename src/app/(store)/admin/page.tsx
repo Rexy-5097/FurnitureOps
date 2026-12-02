@@ -9,6 +9,7 @@ import { useNow } from '@/features/lab/hooks';
 import { cx } from '@/features/lab/utils/format';
 import AdminGate, { NotAdminNotice } from '@/features/store/AdminGate';
 import { AdminAccessError, TONE_CLASS, describeAction, timeAgo, useAuditLogs, useInventoryList } from '@/features/store/admin';
+import { RevealWords } from '@/features/lab/components/motion';
 
 const usd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
 
@@ -41,7 +42,7 @@ function Console({ session }: { session: Session }) {
     <main className={`${CONTAINER} pt-12`}>
       <header>
         <Eyebrow>Admin</Eyebrow>
-        <h1 className="mt-2 text-[3.2rem] leading-none sm:text-[4.2rem]">Console</h1>
+        <RevealWords as="h1" lines={[{ text: 'Console' }]} className="mt-2 text-[clamp(3.2rem,6vw,4.8rem)] leading-none" />
         <p className="mt-3 text-[15px] text-lab-muted">Welcome back, {name}. Here&apos;s the floor at a glance.</p>
       </header>
 
@@ -98,9 +99,9 @@ function Console({ session }: { session: Session }) {
 
             {/* Shortcuts */}
             <nav aria-label="Admin shortcuts" className="grid gap-4">
-              <Shortcut href="/admin/audit" icon={<FileText className="h-5 w-5" />} title="Audit log" body="Search and filter every recorded event." tone="bg-lab-sage" />
-              <Shortcut href="/dashboard" icon={<LayoutGrid className="h-5 w-5" />} title="Inventory studio" body="Add pieces, edit stock and photos, reset the floor." tone="bg-lab-sand" />
-              <Shortcut href="/" icon={<Store className="h-5 w-5" />} title="Storefront" body="See the site the way customers do." tone="bg-lab-sage" />
+              <Shortcut href="/admin/audit" icon={<FileText className="h-5 w-5" />} title="Audit log" body="Search and filter every recorded event." tone="bg-lab-mint/60" />
+              <Shortcut href="/dashboard" icon={<LayoutGrid className="h-5 w-5" />} title="Inventory studio" body="Add pieces, edit stock and photos, reset the floor." tone="bg-lab-peach/45" />
+              <Shortcut href="/" icon={<Store className="h-5 w-5" />} title="Storefront" body="See the site the way customers do." tone="bg-lab-rose/35" />
               <div className="flex items-start gap-4 rounded-[24px] border border-dashed border-lab-line p-6 text-lab-muted">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lab-surface">
                   <Users className="h-5 w-5" />

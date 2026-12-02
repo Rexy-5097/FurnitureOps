@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import PageTransition from "@/components/layout/PageTransition";
 import QueryProvider from "@/providers/QueryProvider";
 import { fontClasses } from "@/features/lab/fonts";
 import "./globals.css";
@@ -27,7 +26,7 @@ export default function RootLayout({
     <html lang="en" className={fontClasses} suppressHydrationWarning>
       <body className="min-h-screen font-body antialiased" suppressHydrationWarning>
         <QueryProvider>
-          <PageTransition>{children}</PageTransition>
+          {children}
         </QueryProvider>
       </body>
     </html>

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ProductCard from '@/features/lab/components/ProductCard';
 import { Notice, buttonClass } from '@/features/lab/components/StateViews';
@@ -91,7 +92,7 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
 
   return (
     <div className="mt-10">
-      <div className="z-30 -mx-4 border-b border-lab-line bg-lab-paper/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:px-8 lg:sticky lg:top-[72px]">
+      <div className="lab-glass z-30 -mx-4 px-4 py-4 sm:-mx-8 sm:px-8 lg:sticky lg:top-0">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
           <label className="relative flex-1 lg:max-w-sm">
             <span className="sr-only">Search pieces</span>
@@ -105,7 +106,7 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or origin"
-              className="h-12 w-full rounded-full border border-lab-line bg-lab-surface pl-11 pr-4 text-sm text-lab-ink placeholder:text-lab-muted/70 focus:border-lab-ink focus:outline-none"
+              className="h-12 w-full rounded-full border border-lab-line bg-lab-surface pl-11 pr-4 text-sm text-lab-ink transition-shadow placeholder:text-lab-muted/70 focus:border-lab-teal focus:outline-none focus:ring-4 focus:ring-lab-teal/15"
             />
           </label>
 
@@ -117,10 +118,13 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
                 aria-pressed={category === c}
                 onClick={() => setParam('category', c)}
                 className={cx(
-                  'h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm transition-colors',
-                  category === c ? 'bg-lab-forest text-lab-on-dark' : 'text-lab-muted hover:text-lab-ink',
+                  'relative isolate h-10 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-300',
+                  category === c ? 'text-lab-on-btn' : 'text-lab-muted hover:text-lab-ink',
                 )}
               >
+                {category === c && (
+                  <motion.span layoutId="shop-category" className="absolute inset-0 -z-10 rounded-full bg-lab-btn" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                )}
                 {c === 'all' ? 'All' : CATEGORY_LABELS[c]}
               </button>
             ))}
@@ -133,7 +137,7 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
             </label>
             <label>
               <span className="sr-only">Sort</span>
-              <select value={sort} onChange={(e) => setParam('sort', e.target.value)} className="h-9 rounded-full border border-lab-line bg-transparent px-3 text-sm">
+              <select value={sort} onChange={(e) => setParam('sort', e.target.value)} className="h-10 cursor-pointer rounded-full border border-lab-line bg-lab-surface px-4 text-sm font-semibold transition-colors hover:border-lab-ink">
                 {SORTS.map(({ value, label }) => (
                   <option key={value} value={value}>
                     {label}
@@ -146,7 +150,7 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
       </div>
 
       <p aria-live="polite" className="flex items-center gap-2 py-6 text-xs text-lab-muted">
-        <span className={cx('h-1.5 w-1.5 rounded-full', isFetching ? 'animate-pulse bg-lab-accent' : isError ? 'bg-lab-danger' : 'bg-lab-moss')} aria-hidden />
+        <span className={cx('h-1.5 w-1.5 rounded-full', isFetching ? 'animate-pulse bg-lab-peach' : isError ? 'bg-lab-danger' : 'bg-lab-teal')} aria-hidden />
         {visible.length} piece{visible.length === 1 ? '' : 's'}
         {live && (isFetching ? ' · Syncing stock…' : isError ? ' · Showing the last known stock' : syncedAgo !== null ? ` · Synced ${syncedAgo}s ago` : '')}
       </p>
@@ -172,11 +176,22 @@ export default function ShopView({ initialItems, live }: { initialItems: LabItem
           {items.length === 0 ? 'Please check back soon.' : q ? `Nothing for “${q}”.` : 'Try another category or include sold-out pieces.'}
         </Notice>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
-          {visible.map((item, i) => (
-            <ProductCard key={item.id} item={item} index={i} />
-          ))}
-        </div>
+        // Filtering re-flows the grid: cards glide to their new slots, and
+        // leaving cards blur out instead of vanishing.
+        <motion.div layout className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {visible.map((item, i) => (
+              <motion.div
+                key={item.id}
+                layout
+                exit={{ opacity: 0, scale: 0.94, filter: 'blur(8px)' }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <ProductCard item={item} index={i} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
     </div>
   );

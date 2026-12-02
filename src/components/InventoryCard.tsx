@@ -20,7 +20,7 @@ export default function InventoryCard({ item, onClick, similarity = null }: Inve
 
   const body = (
     <>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-lab-sand shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-shadow duration-300 group-hover:shadow-[0_10px_30px_-12px_rgba(60,40,20,0.25)]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-lab-sand shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-shadow duration-300 group-hover:shadow-[0_10px_30px_-12px_rgba(60,40,20,0.25)]">
         {item.image_url ? (
           <Image
             src={item.image_url}
@@ -34,14 +34,14 @@ export default function InventoryCard({ item, onClick, similarity = null }: Inve
         <span
           className={
             'absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold ' +
-            (soldOut ? 'bg-lab-ink text-lab-paper' : low ? 'bg-lab-paper text-lab-accent' : 'bg-lab-paper/90 text-lab-ink')
+            (soldOut ? 'bg-lab-ink text-lab-paper' : low ? 'bg-lab-peach text-[#102925]' : 'bg-lab-paper/90 text-lab-ink')
           }
         >
           {soldOut ? 'Sold out' : `${item.quantity_available} in stock`}
         </span>
 
         {similarity !== null && (
-          <span className="absolute right-3 top-3 rounded-full bg-lab-accent px-2.5 py-1 text-[11px] font-bold text-white">{similarity}% match</span>
+          <span className="absolute right-3 top-3 rounded-full bg-lab-rose px-2.5 py-1 text-[11px] font-bold text-[#102925]">{similarity}% match</span>
         )}
 
         {onClick && (

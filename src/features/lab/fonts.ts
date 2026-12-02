@@ -1,15 +1,29 @@
-import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import { Cantarell } from 'next/font/google';
+import localFont from 'next/font/local';
 
-// Imported only by the root layout, which puts the variables on <html>. next/font self-hosts
-// both families at build time: no layout shift, no Google request at runtime.
-const display = Cormorant_Garamond({
+// Imported only by the root layout, which puts the variables on <html>. Both
+// families are self-hosted at build time: no layout shift, no third-party
+// request at runtime.
+
+// Cantarell: headings, UI and body copy.
+const sans = Cantarell({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-lab-display',
+  variable: '--font-lab-sans',
   display: 'swap',
 });
 
-const body = Manrope({ subsets: ['latin'], variable: '--font-lab-body', display: 'swap' });
+// Playwrite FR Trad: handwritten accents (italic heading lines, the "Ops" in
+// the wordmark, the materials marquee). next/font/google in Next 14.2 predates
+// this family, so the OFL font file comes from the Fontsource package.
+const script = localFont({
+  src: '../../../node_modules/@fontsource/playwrite-fr-trad/files/playwrite-fr-trad-latin-400-normal.woff2',
+  weight: '400',
+  style: 'normal',
+  variable: '--font-lab-script',
+  display: 'swap',
+  fallback: ['cursive'],
+});
 
-export const fontClasses = `${display.variable} ${body.variable}`;
+export const fontClasses = `${sans.variable} ${script.variable}`;

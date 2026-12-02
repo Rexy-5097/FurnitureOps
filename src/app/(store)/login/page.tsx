@@ -1,11 +1,22 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import craft from '../../../../public/images/craftsmanship.png';
 import { CONTAINER } from '@/features/lab/components/StateViews';
+import { EASE, FadeImage, RevealWords } from '@/features/lab/components/motion';
+import { PHOTOS } from '@/features/lab/photos';
+
+// Form children cascade in, each one rising out of a soft blur.
+const cascade = {
+  hidden: {},
+  shown: { transition: { staggerChildren: 0.07, delayChildren: 0.25 } },
+};
+const rise = {
+  hidden: { opacity: 0, y: 18, filter: 'blur(8px)' },
+  shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.8, ease: EASE } },
+};
 
 /* ── Google Logo SVG ── */
 function GoogleIcon({ className }: { className?: string }) {
@@ -24,7 +35,7 @@ function GoogleIcon({ className }: { className?: string }) {
 const getSupabase = async () => (await import('@/lib/supabase-browser')).createBrowserClient();
 
 const field =
-  'mt-2 block h-12 w-full rounded-xl border border-lab-line bg-lab-surface px-4 text-[15px] text-lab-ink placeholder:text-lab-muted/60 transition-colors focus:border-lab-ink focus:outline-none disabled:opacity-60';
+  'mt-2 block h-12 w-full rounded-2xl border border-lab-line bg-lab-paper px-4 text-[15px] text-lab-ink placeholder:text-lab-muted/60 transition-[border-color,box-shadow] duration-300 focus:border-lab-teal focus:outline-none focus:ring-4 focus:ring-lab-teal/15 disabled:opacity-60';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -68,42 +79,53 @@ export default function LoginPage() {
   const busy = loading || googleLoading;
 
   return (
-    <main className={`${CONTAINER} pt-10 sm:pt-16`}>
-      <div className="grid overflow-hidden rounded-[28px] bg-lab-surface shadow-[0_20px_60px_-30px_rgba(60,40,20,0.35)] lg:grid-cols-2">
-        <div className="relative hidden min-h-[560px] lg:block">
-          <Image src={craft} alt="A walnut slab table in the workshop" fill placeholder="blur" sizes="50vw" className="object-cover" priority />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-          <div className="absolute bottom-0 p-10 text-lab-on-dark">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-75">The studio</p>
-            <p className="mt-3 font-display text-[2.6rem] leading-[1.05]">
-              Where the floor
-              <em className="block italic">is kept honest.</em>
-            </p>
+    <main className={`${CONTAINER} pt-8 sm:pt-12`}>
+      <div className="lab-lift grid overflow-hidden rounded-[32px] bg-lab-surface lg:grid-cols-2">
+        <div className="relative hidden min-h-[640px] overflow-hidden lg:block">
+          <motion.div className="absolute inset-0" initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 12, ease: 'easeOut' }}>
+            <FadeImage photo={PHOTOS.hands} sizes="50vw" priority className="absolute inset-0" />
+          </motion.div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[rgb(10_26_23/0.85)] via-[rgb(10_26_23/0.15)] to-transparent" />
+          <div className="absolute bottom-0 p-12 text-lab-on-dark">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-peach">The studio</p>
+            <RevealWords
+              as="p"
+              delay={0.3}
+              lines={[{ text: 'Where the floor' }, { text: 'is kept honest.', className: 'italic text-lab-peach' }]}
+              className="mt-4 font-display text-[3.2rem] leading-[1]"
+            />
           </div>
         </div>
 
-        <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-lab-muted">Staff sign-in</p>
-          <h1 className="mt-2 text-[3rem] leading-none">Welcome back</h1>
-          <p className="mt-3 text-[15px] text-lab-muted">Sign in to manage stock, prices and photos.</p>
+        <motion.div initial="hidden" animate="shown" variants={cascade} className="flex flex-col justify-center px-6 py-14 sm:px-14">
+          <motion.p variants={rise} className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">
+            Staff sign-in
+          </motion.p>
+          <motion.h1 variants={rise} className="mt-3 text-[clamp(3rem,5vw,4rem)] leading-none">
+            Welcome back
+          </motion.h1>
+          <motion.p variants={rise} className="mt-3 text-[15px] text-lab-muted">
+            Sign in to manage stock, prices and photos.
+          </motion.p>
 
-          <button
+          <motion.button
+            variants={rise}
             type="button"
             onClick={handleGoogleLogin}
             disabled={busy}
-            className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-lab-line bg-white text-[15px] font-semibold text-[#292725] transition-colors hover:border-lab-ink disabled:opacity-60"
+            className="mt-9 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-lab-line bg-white text-[15px] font-semibold text-[#102925] transition-all duration-300 hover:-translate-y-0.5 hover:border-lab-ink hover:shadow-md active:scale-[0.98] disabled:opacity-60"
           >
             {googleLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon className="h-5 w-5" />}
             Continue with Google
-          </button>
+          </motion.button>
 
-          <div className="my-7 flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-lab-muted">
+          <motion.div variants={rise} className="my-7 flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-lab-muted">
             <span className="h-px flex-1 bg-lab-line" />
             or with email
             <span className="h-px flex-1 bg-lab-line" />
-          </div>
+          </motion.div>
 
-          <form onSubmit={handleEmailLogin} className="space-y-5">
+          <motion.form variants={rise} onSubmit={handleEmailLogin} className="space-y-5">
             <label className="block text-sm font-semibold">
               Email address
               <input
@@ -133,24 +155,24 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-lab-forest text-[15px] font-semibold text-lab-on-dark transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="lab-btn flex h-12 w-full items-center justify-center gap-2 rounded-full bg-lab-btn text-[15px] font-semibold text-lab-on-btn disabled:pointer-events-none disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
-          </form>
+          </motion.form>
 
           <p aria-live="assertive" className="mt-4 min-h-[1.25rem] text-sm text-lab-danger">
             {error}
           </p>
 
-          <p className="mt-6 text-sm text-lab-muted">
+          <motion.p variants={rise} className="mt-6 text-sm text-lab-muted">
             Just browsing?{' '}
-            <Link href="/shop" className="font-semibold text-lab-ink underline underline-offset-4">
-              Shop the collection
+            <Link href="/shop" className="lab-link font-semibold text-lab-ink">
+              Shop the collection →
             </Link>
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </div>
     </main>
   );

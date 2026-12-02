@@ -14,6 +14,7 @@ import { useInventory } from '@/hooks/useInventory';
 import { getImageHash, rankByVisualSimilarity, ScoredItem } from '@/lib/image-search';
 import { CONTAINER, Notice, buttonClass } from '@/features/lab/components/StateViews';
 import { cx } from '@/features/lab/utils/format';
+import { RevealWords } from '@/features/lab/components/motion';
 
 // Defer non-critical JS: admin tools load only when opened.
 const AdminToolsDeferred = dynamic(() => import('@/components/AdminTools'), { ssr: false, loading: () => null });
@@ -141,7 +142,7 @@ export default function DashboardPage() {
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-lab-muted">Studio</p>
-          <h1 className="mt-2 text-[3.2rem] leading-none sm:text-[4.2rem]">Inventory</h1>
+          <RevealWords as="h1" lines={[{ text: 'Inventory' }]} className="mt-2 text-[clamp(3.2rem,6vw,4.8rem)] leading-none" />
           <p className="mt-3 text-[15px] text-lab-muted">
             {user ? `Signed in as ${displayName}. Click a piece to edit it.` : 'Viewing as a guest. Sign in to add or edit pieces.'}
           </p>
@@ -191,15 +192,15 @@ export default function DashboardPage() {
       {/* Toolbar */}
       <div className="z-30 -mx-4 mt-8 border-b border-lab-line bg-lab-paper/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:px-8 lg:sticky lg:top-[72px]">
         {imageSearchPreview ? (
-          <div className="flex max-w-xl items-center gap-3 rounded-full border border-lab-accent/40 bg-lab-accent/10 py-1.5 pl-1.5 pr-2">
+          <div className="flex max-w-xl items-center gap-3 rounded-full border border-lab-rose/40 bg-lab-rose/10 py-1.5 pl-1.5 pr-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageSearchPreview} alt="Your search photo" className="h-9 w-9 rounded-full object-cover" />
-            <span className="truncate text-sm font-semibold text-lab-accent">
+            <span className="truncate text-sm font-semibold text-lab-rose-ink">
               {isImageSearching
                 ? 'Comparing your photo with the floor…'
                 : `${imageSearchResults?.length ?? 0} visual match${imageSearchResults?.length === 1 ? '' : 'es'}`}
             </span>
-            {isImageSearching && <Loader2 className="h-4 w-4 animate-spin text-lab-accent" />}
+            {isImageSearching && <Loader2 className="h-4 w-4 animate-spin text-lab-rose-ink" />}
             <button
               type="button"
               onClick={clearImageSearch}
@@ -285,7 +286,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={handleCreate}
-          className={cx('fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-lab-forest text-lab-on-dark shadow-lg sm:hidden')}
+          className={cx('fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full lab-btn bg-lab-btn text-lab-on-btn shadow-lg sm:hidden')}
           aria-label="Add a piece"
         >
           <Plus className="h-6 w-6" />

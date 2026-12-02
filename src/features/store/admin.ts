@@ -116,7 +116,7 @@ export const describeAction = (action: string) =>
 
 export const TONE_CLASS: Record<ActionTone, string> = {
   moss: 'bg-lab-moss/10 text-lab-moss',
-  accent: 'bg-lab-accent/10 text-lab-accent',
+  accent: 'bg-lab-rose/15 text-lab-rose-ink',
   danger: 'bg-lab-danger/10 text-lab-danger',
   muted: 'bg-lab-ink/[0.06] text-lab-muted',
 };

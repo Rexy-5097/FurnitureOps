@@ -366,7 +366,7 @@ export default function InventoryModal({ isOpen, onClose, onSuccess, editingItem
                     <button
                         type="submit"
                         disabled={isBusy}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-lab-on-dark bg-lab-forest hover:opacity-90 rounded-full transition-colors disabled:opacity-70 disabled:cursor-not-allowed "
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-semibold lab-btn bg-lab-btn text-lab-on-btn rounded-full disabled:opacity-70 disabled:cursor-not-allowed "
                     >
                         {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                         {isBusy ? 'Saving...' : 'Save Item'}

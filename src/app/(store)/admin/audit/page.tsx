@@ -9,6 +9,7 @@ import { useDebounce, useNow } from '@/features/lab/hooks';
 import { cx } from '@/features/lab/utils/format';
 import AdminGate, { NotAdminNotice } from '@/features/store/AdminGate';
 import { AdminAccessError, TONE_CLASS, describeAction, summarizeDetails, timeAgo, useAuditLogs } from '@/features/store/admin';
+import { RevealWords } from '@/features/lab/components/motion';
 
 export default function AuditPage() {
   return <AdminGate>{(session) => <AuditLog session={session} />}</AdminGate>;
@@ -52,7 +53,7 @@ function AuditLog({ session }: { session: Session }) {
       <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Eyebrow>Admin</Eyebrow>
-          <h1 className="mt-2 text-[3.2rem] leading-none sm:text-[4.2rem]">Audit log</h1>
+          <RevealWords as="h1" lines={[{ text: 'Audit log' }]} className="mt-2 text-[clamp(3.2rem,6vw,4.8rem)] leading-none" />
           <p className="mt-3 text-[15px] text-lab-muted">The latest 50 recorded events. Refreshes every 30 seconds.</p>
         </div>
         {!forbidden && (
@@ -92,7 +93,7 @@ function AuditLog({ session }: { session: Session }) {
                     onClick={() => setFilter(label)}
                     className={cx(
                       'h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm transition-colors',
-                      filter === label ? 'bg-lab-forest text-lab-on-dark' : 'text-lab-muted hover:text-lab-ink',
+                      filter === label ? 'bg-lab-btn text-lab-on-btn' : 'text-lab-muted hover:text-lab-ink',
                     )}
                   >
                     {label === 'all' ? 'All events' : label}
