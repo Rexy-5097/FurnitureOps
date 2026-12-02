@@ -21,6 +21,7 @@ export const ItemInputSchema = z.object({
   price: z.coerce
     .number({ invalid_type_error: 'Price must be a number' })
     .positive('Price must be greater than 0')
+    .int('Use a whole number of rupees')
     .max(5_000_000, 'That is more than the showroom can insure'),
   quantity_available: z.coerce
     .number({ invalid_type_error: 'Stock must be a number' })
@@ -43,6 +44,28 @@ export type LabItem = ItemInput & {
   image_url: string | null;
   created_at: string;
   updated_at: string | null;
+};
+
+/* ── Photo upload (INT257 Unit III: file upload) ─────────────── */
+
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+export const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+/** Checks what the browser claims about the file. The server also sniffs the bytes. */
+export const PhotoSchema = z
+  .instanceof(File, { message: 'Choose a photo' })
+  .refine((file) => file.size > 0, 'Choose a photo')
+  .refine((file) => file.size <= MAX_PHOTO_BYTES, 'Photo must be 2 MB or smaller')
+  .refine((file) => (PHOTO_TYPES as readonly string[]).includes(file.type), 'Use a PNG, JPG or WebP image');
+
+/** Identifies PNG, JPEG and WebP from their magic bytes; returns null for anything else. */
+export const sniffImageType = (bytes: Uint8Array): (typeof PHOTO_TYPES)[number] | null => {
+  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  const ascii = (from: number, to: number) => String.fromCharCode(...Array.from(bytes.subarray(from, to)));
+  if (bytes.length > 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
 };
 
 /** Flattens a ZodError into `{ field: firstMessage }` for form display. */

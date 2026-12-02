@@ -6,8 +6,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { can, isRole, LAB_ROLE_COOKIE } from './auth';
 import { getLabRole } from './session';
-import { ItemInputSchema, toFieldErrors, type ItemInput, type LabItem } from './schema';
-import { createItem, resetStore } from './data/store';
+import { ItemInputSchema, PhotoSchema, sniffImageType, toFieldErrors, type ItemInput, type LabItem } from './schema';
+import { createItem, resetStore, type UploadedImage } from './data/store';
 
 /**
  * Server Actions (INT257 Unit III). They run only on the server, re-validate
@@ -38,19 +38,44 @@ export async function signOutAction() {
 
 export type CreateResult =
   | { ok: true; item: LabItem }
-  | { ok: false; message: string; fieldErrors?: Partial<Record<keyof ItemInput, string>> };
+  | { ok: false; message: string; fieldErrors?: Partial<Record<keyof ItemInput | 'photo', string>> };
 
-export async function createItemAction(input: unknown): Promise<CreateResult> {
+const FIELDS = ['name', 'origin', 'category', 'material', 'price', 'quantity_available', 'tone', 'description'] as const;
+
+/**
+ * Form handling + file upload in a Server Action (INT257 Unit III).
+ * Receives the browser's FormData (text fields plus an optional photo),
+ * validates both with Zod, checks the file's real type from its bytes, and
+ * writes the piece and its photo in one ORM transaction.
+ */
+export async function createItemAction(formData: FormData): Promise<CreateResult> {
   if (!can(getLabRole(), 'create')) {
     return { ok: false, message: 'Your role cannot add pieces. Sign in as staff or admin.' };
   }
 
-  const parsed = ItemInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, message: 'Some fields need attention.', fieldErrors: toFieldErrors(parsed.error) };
+  const fields = Object.fromEntries(FIELDS.map((key) => [key, formData.get(key) ?? undefined]));
+  const parsed = ItemInputSchema.safeParse(fields);
+  const fieldErrors: Partial<Record<keyof ItemInput | 'photo', string>> = parsed.success ? {} : toFieldErrors(parsed.error);
+
+  let image: UploadedImage | undefined;
+  const photo = formData.get('photo');
+  if (photo instanceof File && photo.size > 0) {
+    const checked = PhotoSchema.safeParse(photo);
+    if (!checked.success) {
+      fieldErrors.photo = checked.error.issues[0]?.message;
+    } else {
+      const bytes = new Uint8Array(await photo.arrayBuffer());
+      const sniffed = sniffImageType(bytes);
+      if (!sniffed) fieldErrors.photo = 'That file is not a PNG, JPG or WebP image.';
+      else image = { mime: sniffed, bytes };
+    }
   }
 
-  const item = createItem(parsed.data);
+  if (!parsed.success || fieldErrors.photo) {
+    return { ok: false, message: 'Some fields need attention.', fieldErrors };
+  }
+
+  const item = await createItem(parsed.data, image);
   revalidatePath('/lab', 'layout');
   return { ok: true, item };
 }
@@ -71,7 +96,7 @@ export async function subscribeAction(input: unknown): Promise<NewsletterState> 
 
 export async function resetLabAction() {
   if (!can(getLabRole(), 'reset')) return { ok: false as const };
-  resetStore();
+  await resetStore();
   revalidatePath('/lab', 'layout');
   return { ok: true as const };
 }

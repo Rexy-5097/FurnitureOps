@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { reportError } from '@/lib/client-telemetry';
 import { Notice, buttonClass } from '@/features/lab/components/StateViews';
 
 /** Error UI for the lab segment (INT257 Unit I) with basic error logging (Unit V). */
@@ -8,6 +9,7 @@ export default function LabError({ error, reset }: { error: Error & { digest?: s
   useEffect(() => {
     // In production this is where Sentry / a log drain would be called.
     console.error('[lab] render error', { message: error.message, digest: error.digest });
+    reportError(error, 'lab');
   }, [error]);
 
   return (

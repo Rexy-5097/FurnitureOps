@@ -20,8 +20,8 @@ export function generateStaticParams() {
 type Props = { params: { id: string } };
 
 // Per-page metadata for SEO (Metadata API, INT257 Unit V).
-export function generateMetadata({ params }: Props): Metadata {
-  const item = getItem(params.id);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const item = await getItem(params.id);
   if (!item) return { title: 'Piece not found' };
   return {
     title: item.name,
@@ -30,11 +30,11 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function PiecePage({ params }: Props) {
-  const item = getItem(params.id);
+export default async function PiecePage({ params }: Props) {
+  const item = await getItem(params.id);
   if (!item) notFound();
 
-  const related = listItems({ category: item.category })
+  const related = (await listItems({ category: item.category }))
     .filter(({ id }) => id !== item.id)
     .slice(0, 3);
 

@@ -2,23 +2,24 @@
 
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, useTransition, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from 'react';
 import { createItemAction } from '@/features/lab/actions';
 import { SelectField, TextAreaField, TextField } from '@/features/lab/components/Field';
 import { buttonClass } from '@/features/lab/components/StateViews';
 import PieceVisual from '@/features/lab/components/PieceVisual';
 import { labKeys } from '@/features/lab/hooks/use-lab-inventory';
-import { CATEGORIES, ItemInputSchema, toFieldErrors, type ItemInput, type LabItem } from '@/features/lab/schema';
+import { CATEGORIES, ItemInputSchema, PHOTO_TYPES, PhotoSchema, toFieldErrors, type ItemInput, type LabItem } from '@/features/lab/schema';
 
 /**
  * Controlled form + Zod (INT252 Unit IV, INT257 Unit III).
  * - every input is controlled by `values`
  * - errors show only for touched fields, and for all fields after a submit attempt
- * - submit calls a Server Action, which validates again on the server
+ * - submit sends FormData (fields + optional photo) to a Server Action, which
+ *   validates again on the server and stores the photo
  */
 
 type Values = Record<keyof ItemInput, string>;
-type Errors = Partial<Record<keyof ItemInput, string>>;
+type Errors = Partial<Record<keyof ItemInput | 'photo', string>>;
 
 const EMPTY: Values = {
   name: '',
@@ -39,12 +40,33 @@ export default function ItemForm() {
   const [serverErrors, setServerErrors] = useState<Errors>({});
   const [result, setResult] = useState<{ tone: 'ok' | 'error'; message: string; item?: LabItem } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Object URL for the local preview; revoked on change/unmount (effect cleanup).
+  useEffect(() => {
+    if (!photo) return setPhotoUrl(null);
+    const url = URL.createObjectURL(photo);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   // Derived state: validation runs on every render from `values`; no extra state to keep in sync.
   const parsed = useMemo(() => ItemInputSchema.safeParse(values), [values]);
-  const clientErrors: Errors = parsed.success ? {} : toFieldErrors(parsed.error);
-  const errorFor = (field: keyof ItemInput) =>
-    (submitted || touched[field] ? clientErrors[field] : undefined) ?? serverErrors[field];
+  const photoCheck = useMemo(() => (photo ? PhotoSchema.safeParse(photo) : null), [photo]);
+  const clientErrors: Errors = {
+    ...(parsed.success ? {} : toFieldErrors(parsed.error)),
+    ...(photoCheck && !photoCheck.success ? { photo: photoCheck.error.issues[0]?.message } : {}),
+  };
+  const errorFor = (field: keyof ItemInput | 'photo') =>
+    (submitted || touched[field as keyof ItemInput] || field === 'photo' ? clientErrors[field] : undefined) ?? serverErrors[field];
+
+  const clearPhoto = () => {
+    setPhoto(null);
+    setServerErrors(({ photo: _drop, ...rest }) => rest);
+    if (fileRef.current) fileRef.current.value = '';
+  };
 
   const onChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -57,15 +79,21 @@ export default function ItemForm() {
     e.preventDefault();
     setSubmitted(true);
     setResult(null);
-    if (!parsed.success) return;
+    if (!parsed.success || (photoCheck && !photoCheck.success)) return;
+
+    // FormData carries text fields and the File together to the Server Action.
+    const formData = new FormData();
+    Object.entries(values).forEach(([key, value]) => formData.append(key, value));
+    if (photo) formData.append('photo', photo);
 
     startTransition(async () => {
-      const res = await createItemAction(parsed.data);
+      const res = await createItemAction(formData);
       if (res.ok) {
         setResult({ tone: 'ok', message: `“${res.item.name}” is on the floor.`, item: res.item });
         setValues(EMPTY);
         setTouched({});
         setSubmitted(false);
+        clearPhoto();
         await qc.invalidateQueries({ queryKey: labKeys.all });
       } else {
         setServerErrors(res.fieldErrors ?? {});
@@ -83,12 +111,50 @@ export default function ItemForm() {
 
   return (
     <form noValidate onSubmit={onSubmit} className="mt-8 space-y-5" aria-describedby="form-status">
-      <div className="flex items-center gap-4 rounded-[20px] border border-lab-line bg-lab-surface p-3">
-        <PieceVisual item={preview} className="h-20 w-20 shrink-0 rounded-[14px]" />
-        <div className="min-w-0">
-          <p className="truncate font-display text-xl">{preview.name}</p>
-          <p className="text-xs text-lab-muted">Live preview from controlled state</p>
+      <div className="rounded-[20px] border border-lab-line bg-lab-surface p-3">
+        <div className="flex items-center gap-4">
+          {photoUrl ? (
+            // Local blob: preview of the chosen file; next/image doesn't handle blob URLs.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoUrl} alt="Selected photo" className="h-20 w-20 shrink-0 rounded-[14px] object-cover" />
+          ) : (
+            <PieceVisual item={preview} className="h-20 w-20 shrink-0 rounded-[14px]" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-xl">{preview.name}</p>
+            <p className="text-xs text-lab-muted">{photo ? `${photo.name} · ${(photo.size / 1024).toFixed(0)} KB` : 'Live preview from controlled state'}</p>
+          </div>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="inline-flex h-9 cursor-pointer items-center rounded-full border border-lab-line px-4 text-xs font-semibold hover:border-lab-ink">
+            {photo ? 'Change photo' : 'Add a photo (optional)'}
+            <input
+              ref={fileRef}
+              type="file"
+              name="photo"
+              accept={PHOTO_TYPES.join(',')}
+              className="sr-only"
+              aria-describedby="photo-hint"
+              onChange={(e) => {
+                setPhoto(e.target.files?.[0] ?? null);
+                setServerErrors(({ photo: _drop, ...rest }) => rest);
+              }}
+            />
+          </label>
+          {photo && (
+            <button type="button" onClick={clearPhoto} className="h-9 px-3 text-xs text-lab-muted hover:text-lab-ink">
+              Remove
+            </button>
+          )}
+          <span id="photo-hint" className="text-xs text-lab-muted">
+            PNG, JPG or WebP, up to 2 MB. Uploaded through a Server Action.
+          </span>
+        </div>
+        {errorFor('photo') && (
+          <p role="alert" className="mt-2 text-xs text-lab-danger">
+            {errorFor('photo')}
+          </p>
+        )}
       </div>
 
       <TextField name="name" label="Name" placeholder="Orla Lounge Chair" value={values.name} onChange={onChange} onBlur={onBlur} error={errorFor('name')} autoComplete="off" />
