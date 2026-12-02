@@ -15,8 +15,8 @@ importers:
         specifier: ^10.2.7
         version: 10.2.9(next@14.2.35(@babel/core@7.29.0)(@playwright/test@1.58.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(webpack@5.105.1)
       '@electric-sql/pglite':
-        specifier: 0.2.15
-        version: 0.2.15
+        specifier: 0.2.17
+        version: 0.2.17
       '@reduxjs/toolkit':
         specifier: 2.5.0
         version: 2.5.0(react-redux@9.2.0(@types/react@18.3.28)(react@18.3.1)(redux@5.0.1))(react@18.3.1)
@@ -46,7 +46,7 @@ importers:
         version: 2.1.1
       drizzle-orm:
         specifier: 0.36.4
-        version: 0.36.4(@electric-sql/pglite@0.2.15)(@types/react@18.3.28)(pg@8.18.0)(react@18.3.1)
+        version: 0.36.4(@electric-sql/pglite@0.2.17)(@types/react@18.3.28)(pg@8.18.0)(react@18.3.1)
       framer-motion:
         specifier: ^12.34.2
         version: 12.34.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -650,8 +650,8 @@ packages:
       next: '>=14.0.0'
       webpack: '>=5.9.0'
 
-  '@electric-sql/pglite@0.2.15':
-    resolution: {integrity: sha512-Jiq31Dnk+rg8rMhcSxs4lQvHTyizNo5b269c1gCC3ldQ0sCLrNVPGzy+KnmonKy1ZArTUuXZf23/UamzFMKVaA==}
+  '@electric-sql/pglite@0.2.17':
+    resolution: {integrity: sha512-qEpKRT2oUaWDH6tjRxLHjdzMqRUGYDnGZlKrnL4dJ77JVMcP2Hpo3NYnOSPKdZdeec57B6QPprCUFg0picx5Pw==}
 
   '@emnapi/core@1.8.1':
     resolution: {integrity: sha512-AvT9QFpxK0Zd8J0jopedNm+w/2fIzvtPKPjqyw9jwvBaReTTqPBk9Hixaz7KbjimP+QNz605/XnjFcDAL2pqBg==}
@@ -4711,7 +4711,7 @@ snapshots:
       - '@types/babel__core'
       - supports-color
 
-  '@electric-sql/pglite@0.2.15': {}
+  '@electric-sql/pglite@0.2.17': {}
 
   '@emnapi/core@1.8.1':
     dependencies:
@@ -5925,9 +5925,9 @@ snapshots:
 
   dotenv@17.2.3: {}
 
-  drizzle-orm@0.36.4(@electric-sql/pglite@0.2.15)(@types/react@18.3.28)(pg@8.18.0)(react@18.3.1):
+  drizzle-orm@0.36.4(@electric-sql/pglite@0.2.17)(@types/react@18.3.28)(pg@8.18.0)(react@18.3.1):
     optionalDependencies:
-      '@electric-sql/pglite': 0.2.15
+      '@electric-sql/pglite': 0.2.17
       '@types/react': 18.3.28
       pg: 8.18.0
       react: 18.3.1
