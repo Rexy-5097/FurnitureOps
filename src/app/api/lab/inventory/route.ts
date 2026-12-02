@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Simulated upstream failure' }, { status: 503 });
   }
 
-  const items = listItems(query);
+  const items = await listItems(query);
   return NextResponse.json(
     { items, count: items.length, servedAt: new Date().toISOString() },
     { headers: { 'Cache-Control': 'no-store' } },
@@ -49,5 +49,5 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json(createItem(parsed.data), { status: 201 });
+  return NextResponse.json(await createItem(parsed.data), { status: 201 });
 }

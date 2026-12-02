@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { CONTAINER } from '@/features/lab/components/StateViews';
+import { safeNextPath } from '@/lib/protected-paths';
 import { EASE, FadeImage, RevealWords } from '@/features/lab/components/motion';
 import { PHOTOS } from '@/features/lab/photos';
 
@@ -51,7 +52,8 @@ export default function LoginPage() {
       const supabase = await getSupabase();
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        // Straight to the dashboard: detectSessionInUrl exchanges the PKCE code there.
+        // Back to /dashboard (the URL allow-listed in Supabase). The middleware
+        // exchanges the returned PKCE code for a session cookie.
         options: { redirectTo: `${window.location.origin}/dashboard` },
       });
       if (authError) throw authError;
@@ -69,7 +71,8 @@ export default function LoginPage() {
       const supabase = await getSupabase();
       const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
       if (authError) throw authError;
-      window.location.href = '/dashboard';
+      // Return to the protected page that sent the user here (?next=/admin, …).
+      window.location.href = safeNextPath(new URLSearchParams(window.location.search).get('next'));
     } catch (err) {
       setError((err as Error).message || 'Sign-in is unavailable right now.');
       setLoading(false);

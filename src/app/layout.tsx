@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import QueryProvider from "@/providers/QueryProvider";
+import WebVitals from "@/components/WebVitals";
 import { fontClasses } from "@/features/lab/fonts";
 import "./globals.css";
 import "@/features/lab/lab.css";
@@ -27,6 +28,7 @@ export default function RootLayout({
       <body className="min-h-screen font-body antialiased" suppressHydrationWarning>
         <QueryProvider>
           {children}
+          <WebVitals />
         </QueryProvider>
       </body>
     </html>

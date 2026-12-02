@@ -11,7 +11,7 @@ type Ctx = { params: { id: string } };
 const notFound = (id: string) => NextResponse.json({ error: `No piece with id "${id}"` }, { status: 404 });
 
 export async function GET(_req: Request, { params: { id } }: Ctx) {
-  const item = getItem(id);
+  const item = await getItem(id);
   return item ? NextResponse.json(item) : notFound(id);
 }
 
@@ -23,7 +23,7 @@ export async function PATCH(req: Request, { params: { id } }: Ctx) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed', fieldErrors: toFieldErrors(parsed.error) }, { status: 422 });
   }
-  const item = updateItem(id, parsed.data);
+  const item = await updateItem(id, parsed.data);
   return item ? NextResponse.json(item) : notFound(id);
 }
 
@@ -31,5 +31,5 @@ export async function DELETE(req: Request, { params: { id } }: Ctx) {
   if (!can(roleFromRequest(req), 'delete')) {
     return NextResponse.json({ error: 'Only admins can delete pieces' }, { status: 403 });
   }
-  return deleteItem(id) ? new NextResponse(null, { status: 204 }) : notFound(id);
+  return (await deleteItem(id)) ? new NextResponse(null, { status: 204 }) : notFound(id);
 }

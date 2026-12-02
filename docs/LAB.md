@@ -133,3 +133,23 @@ Live inventory has no category, material or colour columns yet. Category is infe
 piece name (`src/features/lab/categories.ts`), colour is a stable tone per id, and empty fields
 are hidden. In local development without `SUPABASE_SERVICE_ROLE_KEY`, the store falls back to the
 lab sample catalogue and shows a banner; this never happens in production.
+
+## Syllabus coverage additions
+
+| Topic | Where | Try it |
+| --- | --- | --- |
+| ORM + CRUD (INT257 IV) | Drizzle schema in `src/db/schema.ts`; lab data runs real SQL through Drizzle on PGlite (in-process PostgreSQL) in `src/features/lab/data/repository.ts` | `/lab/studio` |
+| File upload via Server Action (INT257 III) | `createItemAction` in `src/features/lab/actions.ts` takes FormData with a photo, validates type/size with Zod, sniffs the real file type, stores it in one transaction; served by `/api/lab/media/[id]` | `/lab/studio` |
+| Server-side protected routes (INT257 IV) | Supabase session in cookies via `@supabase/ssr`; `src/middleware.ts` verifies the user before `/dashboard` and `/admin` render | `/dashboard` while signed out |
+| Internationalisation (INT257 VI) | `/lab/i18n/[lang]` (en, hi, fr), server dictionaries, Intl formatting, Accept-Language detection in middleware | `/lab/i18n` |
+| Redux Toolkit + Axios (INT252 V, VI) | Slice, thunk, memoised selectors and action log in `src/features/lab/redux`; Axios instance with interceptor | `/lab/state` |
+| Vite (INT252 I) | Standalone app in `playground/vite-react` | `cd playground/vite-react && pnpm dev` |
+| Monitoring + error logging (INT257 V) | `useReportWebVitals` and error boundaries report to `/api/log`, written as JSON logs | Vercel runtime logs |
+| Testing (INT257 VI) | `pnpm test` (Vitest, runs in CI) and `pnpm test:e2e` (Playwright, see `playwright.config.ts`) | |
+
+### Auth change to note
+
+The browser Supabase client now stores the session in cookies, so the middleware can check it.
+Anyone signed in before this change needs to sign in once more. Google sign-in still returns to
+`/dashboard`; the middleware exchanges the returned code for the session cookie, so no Supabase
+redirect-URL settings need to change.

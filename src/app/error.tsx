@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { reportError } from '@/lib/client-telemetry';
 import StandaloneFrame from '@/features/lab/components/StandaloneFrame';
 import { buttonClass } from '@/features/lab/components/StateViews';
 
@@ -10,6 +11,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   useEffect(() => {
     // Log the error to an error reporting service
     console.error(error);
+    reportError(error, 'root');
   }, [error]);
 
   return (
