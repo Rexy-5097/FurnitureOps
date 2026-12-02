@@ -41,7 +41,7 @@ export default function NewsletterForm() {
         <button
           type="submit"
           disabled={isPending}
-          className="h-12 rounded-full bg-lab-forest px-7 text-sm font-semibold text-lab-on-dark transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="lab-btn h-12 rounded-full bg-lab-on-dark px-7 text-sm font-semibold text-[#102925] disabled:pointer-events-none disabled:opacity-60"
         >
           {isPending ? 'Signing up…' : 'Sign me up'}
         </button>

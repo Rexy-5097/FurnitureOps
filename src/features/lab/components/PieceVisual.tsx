@@ -84,7 +84,7 @@ export default function PieceVisual({ item: { name, tone, category, image_url },
           fill
           priority={priority}
           sizes={sizes ?? '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'}
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
         />
       </div>
     );
@@ -96,11 +96,16 @@ export default function PieceVisual({ item: { name, tone, category, image_url },
       role="img"
       aria-label={`${name}, ${category} illustration`}
       className={cx('relative flex items-center justify-center overflow-hidden', variant === 'cutout' ? 'bg-lab-surface' : '', className)}
-      style={variant === 'swatch' ? { backgroundColor: tone } : undefined}
+      style={
+        variant === 'swatch'
+          ? { backgroundColor: tone }
+          : // A soft pool of the piece's own colour, like studio light bouncing off the floor.
+            { backgroundImage: `radial-gradient(90% 70% at 50% 85%, ${tone}2e, transparent 70%), linear-gradient(180deg, rgb(var(--lab-surface)), rgb(var(--lab-paper)))` }
+      }
     >
       <svg
         viewBox="0 0 120 80"
-        className="w-[64%] transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+        className="w-[64%] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 group-hover:scale-[1.06]"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"

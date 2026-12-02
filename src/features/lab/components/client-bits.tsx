@@ -35,10 +35,10 @@ export function PinButton({ item, variant = 'icon' }: PinProps) {
         onClick={() => toggle(item)}
         aria-pressed={pinned}
         className={cx(
-          'inline-flex h-12 items-center justify-center gap-2 rounded-full border px-6 text-sm font-medium transition-colors',
+          'inline-flex h-12 items-center justify-center gap-2 rounded-full border px-6 text-sm font-semibold transition-all duration-300 active:scale-[0.97]',
           pinned
-            ? 'border-lab-accent bg-lab-accent text-white'
-            : 'border-lab-line bg-transparent text-lab-ink hover:border-lab-ink',
+            ? 'border-lab-rose bg-lab-rose text-[#102925]'
+            : 'border-lab-line bg-transparent text-lab-ink hover:border-lab-ink hover:bg-lab-ink/[0.04]',
         )}
       >
         <Heart filled={pinned} />
@@ -60,8 +60,8 @@ export function PinButton({ item, variant = 'icon' }: PinProps) {
       aria-label={label}
       title={label}
       className={cx(
-        'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
-        pinned ? 'bg-lab-accent text-white' : 'bg-lab-paper text-lab-ink hover:bg-lab-sand',
+        'flex h-10 w-10 items-center justify-center rounded-full shadow-sm backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-90',
+        pinned ? 'bg-lab-rose text-[#102925]' : 'bg-lab-paper/80 text-lab-ink hover:bg-lab-paper',
       )}
     >
       <Heart filled={pinned} />

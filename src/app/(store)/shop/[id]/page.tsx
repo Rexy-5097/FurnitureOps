@@ -33,11 +33,11 @@ export default async function PiecePage({ params }: Props) {
       <nav aria-label="Breadcrumb" className="mb-10 text-sm text-lab-muted">
         <ol className="flex min-w-0 gap-2">
           <li>
-            <Link href="/" className="hover:text-lab-ink">Home</Link>
+            <Link href="/" className="lab-link hover:text-lab-ink">Home</Link>
           </li>
           <li aria-hidden>/</li>
           <li>
-            <Link href="/shop" className="hover:text-lab-ink">Shop</Link>
+            <Link href="/shop" className="lab-link hover:text-lab-ink">Shop</Link>
           </li>
           <li aria-hidden>/</li>
           <li aria-current="page" className="truncate text-lab-ink">{item.name}</li>
@@ -48,8 +48,9 @@ export default async function PiecePage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="mt-28">
-          <h2 className="mb-10 text-[2.8rem] leading-none">Pairs well with</h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">From the same room</p>
+          <h2 className="mb-12 mt-3 text-[clamp(2.6rem,5vw,4.2rem)] leading-none">Pairs well with</h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
             {related.map((r, i) => (
               <ProductCard key={r.id} item={r} index={i} />
             ))}

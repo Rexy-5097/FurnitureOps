@@ -27,13 +27,23 @@ const config: Config = {
           sage: 'rgb(var(--lab-sage) / <alpha-value>)',
           sand: 'rgb(var(--lab-sand) / <alpha-value>)',
           'on-dark': 'rgb(var(--lab-on-dark) / <alpha-value>)',
+          // Brand palette
+          rose: 'rgb(var(--lab-rose) / <alpha-value>)',
+          peach: 'rgb(var(--lab-peach) / <alpha-value>)',
+          mint: 'rgb(var(--lab-mint) / <alpha-value>)',
+          teal: 'rgb(var(--lab-teal) / <alpha-value>)',
+          'rose-ink': 'rgb(var(--lab-rose-ink) / <alpha-value>)',
+          'teal-ink': 'rgb(var(--lab-teal-ink) / <alpha-value>)',
+          btn: 'rgb(var(--lab-btn) / <alpha-value>)',
+          'on-btn': 'rgb(var(--lab-on-btn) / <alpha-value>)',
         },
       },
       fontFamily: {
-        // Cormorant Garamond for display + wordmark, Manrope for UI and body copy.
-        display: ['var(--font-lab-display)', 'Georgia', 'serif'],
-        body: ['var(--font-lab-body)', 'system-ui', 'sans-serif'],
-        brand: ['var(--font-lab-display)', 'Georgia', 'serif'],
+        // Cantarell for display, UI and body copy; Playwrite FR Trad for handwritten accents.
+        display: ['var(--font-lab-sans)', 'system-ui', 'sans-serif'],
+        body: ['var(--font-lab-sans)', 'system-ui', 'sans-serif'],
+        brand: ['var(--font-lab-sans)', 'system-ui', 'sans-serif'],
+        script: ['var(--font-lab-script)', 'cursive'],
       },
       animation: {
         'float': 'float 6s ease-in-out infinite',

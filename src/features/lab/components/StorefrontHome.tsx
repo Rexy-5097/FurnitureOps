@@ -1,22 +1,22 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import hero from '../../../../public/images/hero-living-room.png';
-import showroom from '../../../../public/images/showroom.png';
 import ProductCard from './ProductCard';
-import PieceVisual from './PieceVisual';
 import NewsletterForm from './NewsletterForm';
 import { Price } from './client-bits';
-import { CONTAINER, Eyebrow, Notice, buttonClass } from './StateViews';
+import { CONTAINER, Notice, buttonClass } from './StateViews';
+import { CountUp, FadeImage, ParallaxImage, Reveal, RevealWords, VelocityMarquee } from './motion';
+import { HomeHero, RoomScroller, type Room } from './home-motion';
 import { CATEGORY_LABELS, CATEGORY_PROMOS } from '../categories';
+import { CATEGORY_PHOTOS, PHOTOS } from '../photos';
 import { CATEGORIES, type LabItem } from '../schema';
 import type { SiteKind } from '../state/site-context';
+import { cx } from '../utils/format';
 
 /**
  * The storefront home page, shared by the lab (sample data) and the live site
- * (Supabase inventory). A Server Component: it receives plain data and ships
- * no data-fetching JavaScript. Interactive leaves (cards, prices, forms) are
- * Client Components composed inside it.
+ * (Supabase inventory). A Server Component: it derives everything from plain
+ * data and composes small Client Components for the motion and interactive
+ * leaves (cards, prices, forms).
  */
 
 type Props = {
@@ -29,6 +29,17 @@ type Props = {
 const LINKS: Record<SiteKind, { shop: string; studio: string; studioLabel: string }> = {
   lab: { shop: '/lab/collection', studio: '/lab/studio', studioLabel: 'Open the lab studio' },
   store: { shop: '/shop', studio: '/dashboard', studioLabel: 'Open the studio dashboard' },
+};
+
+const MATERIALS = ['Solid oak', 'Hand-loomed wool', 'Teak', 'Bouclé', 'Brushed brass', 'Walnut', 'Washed linen', 'Thrown clay', 'Rattan'];
+
+// Bento spans for the category grid (largest category first). The last row
+// stretches so 4, 5 or 6 categories always fill the grid without gaps.
+const LEAD = 'md:col-span-7 md:row-span-2 aspect-[4/5] md:aspect-auto';
+const TILE_SPANS: Record<number, string[]> = {
+  4: [LEAD, 'md:col-span-5 aspect-[4/3]', 'md:col-span-5 aspect-[4/3]', 'md:col-span-12 aspect-[4/3] md:aspect-[21/8]'],
+  5: [LEAD, 'md:col-span-5 aspect-[4/3]', 'md:col-span-5 aspect-[4/3]', 'md:col-span-6 aspect-[4/3] md:aspect-[16/9]', 'md:col-span-6 aspect-[4/3] md:aspect-[16/9]'],
+  6: [LEAD, 'md:col-span-5 aspect-[4/3]', 'md:col-span-5 aspect-[4/3]', 'md:col-span-4 aspect-[4/3]', 'md:col-span-4 aspect-[4/3]', 'md:col-span-4 aspect-[4/3]'],
 };
 
 const arrow = (
@@ -47,60 +58,78 @@ export default function StorefrontHome({ site, items, notice }: Props) {
     const inCategory = items.filter((it) => it.category === category);
     return {
       category,
-      items: inCategory,
-      cover: inCategory.find((it) => !it.image_url) ?? inCategory[0],
+      count: inCategory.length,
       from: inCategory.length ? Math.min(...inCategory.map(({ price }) => price)) : 0,
     };
-  }).filter(({ items: group }) => group.length > 0);
+  })
+    .filter(({ count }) => count > 0)
+    .toSorted((a, b) => b.count - a.count);
 
   const favourites = items.toSorted((a, b) => b.quantity_sold - a.quantity_sold).slice(0, 8);
-  const promos = byCategory.toSorted((a, b) => b.items.length - a.items.length).slice(0, 3);
   const quickLinks: Array<[string, string]> = [
-    ...byCategory.slice(0, 4).map(({ category }): [string, string] => [CATEGORY_LABELS[category], `${shop}?category=${category}`]),
+    ...byCategory.slice(0, 3).map(({ category }): [string, string] => [CATEGORY_LABELS[category], `${shop}?category=${category}`]),
     ['In stock now', `${shop}?inStock=1`],
+  ];
+  const present = new Set(byCategory.map(({ category }) => category));
+  const roomHref = (category: keyof typeof CATEGORY_PHOTOS) => (present.has(category) ? `${shop}?category=${category}` : shop);
+
+  const rooms: Room[] = [
+    { photo: PHOTOS.living, title: 'The living room', caption: 'Low, deep seating and a table you can put your feet on.', href: roomHref('seating'), cta: 'Shop seating' },
+    { photo: PHOTOS.dining, title: 'Long dinners', caption: 'Oak tables that seat eight and chairs that stay comfortable for hours.', href: roomHref('tables'), cta: 'Shop tables' },
+    { photo: PHOTOS.study, title: 'A room with a view', caption: 'Dark frames, warm walnut and a mirror to bounce the light around.', href: roomHref('tables'), cta: 'Shop the look' },
+    { photo: PHOTOS.bedroom, title: 'Slow mornings', caption: 'Quiet bedrooms built around a low bed and very little else.', href: roomHref('beds'), cta: 'Shop beds' },
+    { photo: PHOTOS.console, title: 'The hallway edit', caption: 'A console, a lamp and something in a vase. First impressions, sorted.', href: roomHref('storage'), cta: 'Shop storage' },
   ];
 
   return (
     <main>
+      {/* ── Hero ─────────────────────────────────────────── */}
+      <HomeHero
+        photo={PHOTOS.hero}
+        lines={[{ text: 'Honest design.' }, { text: 'Honest stock.', className: 'italic text-lab-peach' }]}
+        eyebrow={
+          <p className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[12px] font-semibold tracking-wide backdrop-blur-md">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lab-teal opacity-70 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-lab-teal" />
+            </span>
+            {items.length > 0 ? `${inStock.toLocaleString('en-IN')} units in stock on the showroom floor` : 'The showroom floor, live'}
+          </p>
+        }
+      >
+        <SearchForm id="hero-search" action={shop} className="mt-10" />
+        <div className="mt-6 flex flex-wrap items-center gap-2 text-[13px]">
+          {quickLinks.map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="rounded-full border border-white/25 bg-white/5 px-4 py-2 font-semibold backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15"
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </HomeHero>
+
+      {/* Data-source banner sits under the hero so the header can float over it. */}
       {notice}
 
-      {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="bg-lab-plum text-lab-on-dark">
-        <div className={`${CONTAINER} grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20`}>
-          <div className="lab-rise">
-            <h1 className="text-[clamp(3.2rem,6.6vw,5.4rem)]">
-              Honest design.
-              <em className="block italic text-[#e9c9b4]">Honest stock.</em>
-            </h1>
-            <SearchForm action={shop} className="mt-8" />
-            <div className="mt-6 flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="mr-1 opacity-75">Jump to:</span>
-              {quickLinks.map(([label, href]) => (
-                <Link key={href} href={href} className="rounded-full border border-white/30 px-3.5 py-1.5 font-semibold transition-colors hover:bg-white/10">
-                  {label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="lab-rise relative" style={{ animationDelay: '120ms' }}>
-            <div className="relative aspect-[16/11] overflow-hidden rounded-[28px] shadow-2xl shadow-black/40">
-              <Image
-                src={hero}
-                alt="Cognac leather sofa by a fireplace, with a walnut coffee table"
-                fill
-                priority
-                placeholder="blur"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
+      {/* ── Materials marquee ────────────────────────────── */}
+      <section aria-label="Materials we work with" className="border-y border-lab-ink/10 bg-lab-peach py-6 text-[#102925] [--marquee-bg:rgb(var(--lab-peach))]">
+        <VelocityMarquee baseVelocity={-1.6}>
+          {MATERIALS.map((material) => (
+            <span key={material} className="flex items-center whitespace-nowrap font-display text-[clamp(1.9rem,3.6vw,3rem)] italic leading-none">
+              <span className="px-8">{material}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden className="opacity-60">
+                <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2Z" />
+              </svg>
+            </span>
+          ))}
+        </VelocityMarquee>
       </section>
 
       {items.length === 0 ? (
-        <section className={`${CONTAINER} pt-20`}>
+        <section className={`${CONTAINER} pt-24`}>
           <Notice
             title="The floor is being restocked"
             action={
@@ -114,138 +143,208 @@ export default function StorefrontHome({ site, items, notice }: Props) {
         </section>
       ) : (
         <>
-          {/* ── Categories ─────────────────────────────── */}
-          <section aria-label="Shop by category" className="bg-lab-surface">
-            <div className={`${CONTAINER} py-12 sm:py-16`}>
-              <ul className="grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-6 lg:grid-cols-6">
-                {byCategory.map(({ category, cover, items: group }) => (
-                  <li key={category}>
-                    <Link href={`${shop}?category=${category}`} className="group block text-center">
-                      <PieceVisual item={{ ...cover, image_url: null }} className="mx-auto aspect-[4/3] w-full max-w-[200px]" />
-                      <p className="mt-2 text-[13px] font-semibold sm:text-[15px]">{CATEGORY_LABELS[category]}</p>
-                      <p className="text-[13px] text-lab-muted">
-                        {group.length} piece{group.length === 1 ? '' : 's'}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="lab-scroll-x -mx-4 mt-12 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
-                {[
-                  ['Newest first', `${shop}?sort=newest`],
-                  ['Price: low to high', `${shop}?sort=price-asc`],
-                  ['In stock only', `${shop}?inStock=1`],
-                  ['A to Z', `${shop}?sort=name`],
-                ].map(([label, href]) => (
-                  <Pill key={href} href={href}>
-                    {label}
-                  </Pill>
-                ))}
-                <Pill href={shop} dark>
-                  Shop all {items.length}
-                </Pill>
-              </div>
+          {/* ── Statement + live numbers ───────────────── */}
+          <section className={cx(CONTAINER, 'grid gap-14 pt-28 sm:pt-36 lg:grid-cols-12 lg:gap-10')}>
+            <div className="lg:col-span-8">
+              <Reveal>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">The FurnitureOps way</p>
+              </Reveal>
+              <RevealWords
+                onView
+                lines={[{ text: 'Fewer pieces, chosen slowly.' }, { text: 'Every one counted to the last unit.', className: 'italic text-lab-muted' }]}
+                className="mt-6 text-[clamp(2.6rem,5.2vw,4.6rem)] leading-[1.02]"
+              />
             </div>
+            <dl className="grid grid-cols-3 gap-6 self-end border-t border-lab-line pt-8 lg:col-span-4 lg:grid-cols-1 lg:gap-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              {[
+                ['Pieces on the floor', items.length, ''],
+                ['Units in stock', inStock, ''],
+                [countries > 1 ? 'Countries of origin' : 'Makers we work with', Math.max(countries, 1), ''],
+              ].map(([label, value], i) => (
+                <Reveal key={label as string} delay={0.1 * i}>
+                  <dt className="text-[12px] font-semibold uppercase tracking-[0.18em] text-lab-muted">{label}</dt>
+                  <dd className="mt-2 font-display text-[clamp(2.6rem,4vw,3.8rem)] leading-none">
+                    <CountUp value={value as number} />
+                  </dd>
+                </Reveal>
+              ))}
+            </dl>
+          </section>
+
+          {/* ── Shop by room (bento) ───────────────────── */}
+          <section aria-labelledby="shop-by-room" className={cx(CONTAINER, 'pt-28 sm:pt-36')}>
+            <SectionHead id="shop-by-room" eyebrow="Shop by room" title="Start with the room" action={<ArrowLink href={shop}>Shop all {items.length}</ArrowLink>} />
+            <ul className={cx('mt-12 grid gap-4 sm:gap-5', byCategory.length >= 4 ? 'md:grid-cols-12' : 'md:grid-cols-2')}>
+              {byCategory.map(({ category, count, from }, i) => (
+                <li key={category} className={TILE_SPANS[byCategory.length]?.[i] ?? 'aspect-[4/3]'}>
+                  <Reveal delay={0.06 * i} y={40} blur={0} className="h-full">
+                    <Link href={`${shop}?category=${category}`} className="group relative block h-full overflow-hidden rounded-[26px] text-lab-on-dark">
+                      <FadeImage
+                        photo={CATEGORY_PHOTOS[category]}
+                        sizes={i === 0 ? '(max-width: 768px) 100vw, 58vw' : '(max-width: 768px) 100vw, 40vw'}
+                        className="absolute inset-0"
+                        imgClassName="transition-[transform,filter] duration-[1.4s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.07] group-hover:saturate-[1.1]"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[rgb(10_26_23/0.78)] via-[rgb(10_26_23/0.08)] to-transparent transition-opacity duration-500 group-hover:opacity-90" />
+                      <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-lab-on-dark/75">
+                          {count} piece{count === 1 ? '' : 's'} · from <Price amount={from} />
+                        </p>
+                        <p className={cx('mt-2 font-display leading-none', i === 0 ? 'text-[clamp(2.6rem,4.4vw,4rem)]' : 'text-[clamp(2rem,3vw,2.6rem)]')}>
+                          {CATEGORY_LABELS[category]}
+                        </p>
+                        <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-lab-on-dark/0 transition-all duration-500 group-hover:text-lab-on-dark/90 max-md:text-lab-on-dark/90">
+                          {CATEGORY_PROMOS[category]} {arrow}
+                        </p>
+                      </div>
+                    </Link>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </section>
 
           {/* ── Favourites ─────────────────────────────── */}
-          <section className={`${CONTAINER} pt-20`}>
-            <div className="mb-8 flex items-end justify-between gap-6">
-              <div>
-                <Eyebrow>Most loved</Eyebrow>
-                <h2 className="mt-2 text-[2.6rem] leading-none sm:text-[3.2rem]">Floor favourites</h2>
-              </div>
-              <Link href={shop} className="flex shrink-0 items-center gap-2 text-sm font-semibold hover:underline hover:underline-offset-4">
-                See all {arrow}
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+          <section aria-labelledby="favourites" className={cx(CONTAINER, 'pt-28 sm:pt-36')}>
+            <SectionHead id="favourites" eyebrow="Most loved" title="Floor favourites" action={<ArrowLink href={shop}>See everything</ArrowLink>} />
+            <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
               {favourites.map((item, i) => (
                 <ProductCard key={item.id} item={item} index={i} />
               ))}
             </div>
           </section>
-
-          {/* ── Promo trio ─────────────────────────────── */}
-          {promos.length >= 2 && (
-            <section aria-label="Featured rooms" className={`${CONTAINER} grid gap-4 pt-20 md:grid-cols-3`}>
-              {promos.map(({ category, cover, from }) => (
-                <Link
-                  key={category}
-                  href={`${shop}?category=${category}`}
-                  className="group flex flex-col rounded-[24px] bg-lab-surface p-7 transition-shadow hover:shadow-[0_12px_32px_-14px_rgba(60,40,20,0.3)]"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-lab-muted">
-                    {CATEGORY_LABELS[category]} · from <Price amount={from} />
-                  </p>
-                  <p className="mt-3 font-display text-[2.1rem] leading-[1.05]">{CATEGORY_PROMOS[category]}</p>
-                  <PieceVisual item={{ ...cover, image_url: null }} className="my-6 aspect-[4/3] w-full" />
-                  <span className="mt-auto flex items-center gap-2 text-sm font-semibold">
-                    Explore {CATEGORY_LABELS[category].toLowerCase()} {arrow}
-                  </span>
-                </Link>
-              ))}
-            </section>
-          )}
         </>
       )}
 
-      {/* ── Benefits ─────────────────────────────────────── */}
-      <section aria-label="Why FurnitureOps" className={`${CONTAINER} grid gap-4 pt-20 sm:grid-cols-2`}>
-        <Benefit tone="sage" icon={<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4ZM18 15l.8 2 2 .8-2 .8L18 21l-.8-2.4-2-.8 2-.8Z" />} title="Curated, not crowded">
-          {items.length} pieces{countries > 1 ? ` from ${countries} countries` : ''}, each one chosen by hand.
-        </Benefit>
-        <Benefit tone="sand" icon={<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM17 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />} title="Live stock">
-          {inStock} units on the floor right now. Counts refresh in the background while you browse.
-        </Benefit>
-        <Benefit tone="sand" icon={<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6Zm-3 9 2 2 4-4" />} title="Never double-sold">
-          Every purchase reserves stock atomically, so two people can never buy the last piece.
-        </Benefit>
-        <Benefit tone="sage" icon={<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1Zm16 0h-3v5h2a1 1 0 0 0 1-1Z" />} title="Run by the showroom team">
-          Staff update prices and stock from the studio in seconds.{' '}
-          <Link href={studio} className="underline underline-offset-4">
-            {studioLabel}
-          </Link>
-        </Benefit>
+      {/* ── Rooms (pinned horizontal scroll) ─────────────── */}
+      <RoomScroller
+        rooms={rooms}
+        heading={
+          <>
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">Rooms, not catalogues</p>
+              <h2 className="mt-3 text-[clamp(2.6rem,5vw,4.4rem)] leading-none">Picture it at home</h2>
+            </div>
+            <p className="hidden max-w-xs text-[15px] text-lab-muted md:block">Keep scrolling to walk through five rooms furnished from the floor.</p>
+          </>
+        }
+      />
+
+      {/* ── Craft story (zig-zag) ────────────────────────── */}
+      <section aria-labelledby="craft" className={cx(CONTAINER, 'grid items-center gap-12 pt-28 sm:pt-36 lg:grid-cols-12 lg:gap-16')}>
+        <div className="relative lg:col-span-6">
+          <ParallaxImage photo={PHOTOS.workshop} sizes="(max-width: 1024px) 100vw, 50vw" className="relative aspect-[4/5] rounded-[28px]" />
+          <Reveal delay={0.2} blur={0} className="absolute -bottom-8 -right-4 w-[46%] sm:-right-8 lg:-right-14">
+            <ParallaxImage photo={PHOTOS.hands} sizes="(max-width: 1024px) 50vw, 24vw" strength={16} className="relative aspect-square rounded-[22px] ring-8 ring-lab-paper" />
+          </Reveal>
+        </div>
+        <div className="lg:col-span-6 lg:pl-6">
+          <Reveal>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">How we work</p>
+          </Reveal>
+          <RevealWords onView as="h2" lines={[{ text: 'Made by hand.' }, { text: 'Sold with care.', className: 'italic text-lab-teal-ink' }]} className="mt-5 text-[clamp(2.6rem,5vw,4.4rem)] leading-none" />
+          <ol className="mt-10 space-y-0 border-t border-lab-line">
+            {[
+              ['rose', 'Curated, not crowded', `${items.length} pieces${countries > 1 ? ` from ${countries} countries` : ''}, each one chosen by hand.`],
+              ['peach', 'Live stock', `${inStock.toLocaleString('en-IN')} units on the floor right now. Counts refresh while you browse.`],
+              ['mint', 'Never double-sold', 'Every purchase reserves stock atomically, so two people can never buy the last piece.'],
+              ['teal', 'Run by the showroom team', 'Staff update prices and stock from the studio in seconds.'],
+            ].map(([tone, title, body], i) => (
+              <li key={title} className="border-b border-lab-line">
+                <Reveal delay={0.08 * i} y={20} blur={8} className="group grid grid-cols-[auto_1fr] gap-6 py-6">
+                  <span
+                    className={cx(
+                      'flex h-11 w-11 items-center justify-center rounded-full font-display text-xl text-[#102925] transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-110',
+                      { rose: 'bg-lab-rose', peach: 'bg-lab-peach', mint: 'bg-lab-mint', teal: 'bg-lab-teal' }[tone],
+                    )}
+                  >
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-[17px] font-semibold">{title}</h3>
+                    <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-lab-muted">{body}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Reveal delay={0.2} className="mt-8">
+            <Link href={studio} className="lab-link text-sm font-semibold">
+              {studioLabel} →
+            </Link>
+          </Reveal>
+        </div>
       </section>
 
       {/* ── Closing band ─────────────────────────────────── */}
-      <section className={`${CONTAINER} pt-20`}>
-        <div className="grid overflow-hidden rounded-[28px] bg-lab-moss text-white md:grid-cols-[2fr_3fr]">
-          <div className="relative min-h-[220px]">
-            <Image src={showroom} alt="A furnished showroom corner" fill placeholder="blur" sizes="(max-width: 768px) 100vw, 40vw" className="object-cover" />
+      <section className={cx(CONTAINER, 'pt-28 sm:pt-40')}>
+        <div className="relative overflow-hidden rounded-[32px] text-lab-on-dark">
+          <ParallaxImage photo={PHOTOS.console} sizes="(max-width: 1280px) 100vw, 1280px" strength={12} className="absolute inset-0" />
+          <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(10_26_23/0.88),rgb(10_26_23/0.55)_55%,rgb(212_109_122/0.35))]" />
+          <div className="relative grid gap-10 px-6 py-16 sm:px-14 sm:py-24 lg:grid-cols-2">
+            {site === 'lab' ? (
+              <Reveal>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-peach">FurnitureOps letters</p>
+                <h2 className="mt-4 text-[clamp(2.4rem,4.6vw,4rem)] leading-[1.02]">First look at new pieces, once a month.</h2>
+                <p className="mt-4 max-w-md text-[15px] text-lab-on-dark/80">No sales calendar, no noise. Just what arrived on the floor and where it came from.</p>
+                <NewsletterForm />
+              </Reveal>
+            ) : (
+              <Reveal>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-peach">The full floor</p>
+                <h2 className="mt-4 text-[clamp(2.4rem,4.6vw,4rem)] leading-[1.02]">Looking for something specific?</h2>
+                <p className="mt-4 max-w-md text-[15px] text-lab-on-dark/80">Search every piece by name or origin. Stock counts are live.</p>
+                <SearchForm id="closing-search" action={shop} className="mt-8" />
+              </Reveal>
+            )}
           </div>
-          {site === 'lab' ? (
-            <div className="p-8 sm:p-12">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-75">FurnitureOps letters</p>
-              <h2 className="mt-3 text-[2.3rem] leading-[1.05] sm:text-[2.9rem]">First look at new pieces, once a month.</h2>
-              <p className="mt-3 max-w-md text-[15px] opacity-85">No sales calendar, no noise. Just what arrived on the floor and where it came from.</p>
-              <NewsletterForm />
-            </div>
-          ) : (
-            <div className="p-8 sm:p-12">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-75">The full floor</p>
-              <h2 className="mt-3 text-[2.3rem] leading-[1.05] sm:text-[2.9rem]">Looking for something specific?</h2>
-              <p className="mt-3 max-w-md text-[15px] opacity-85">Search every piece by name or origin. Stock counts are live.</p>
-              <SearchForm action={shop} className="mt-8" tone="light" />
-            </div>
-          )}
         </div>
       </section>
     </main>
   );
 }
 
-/* A plain GET form: works before hydration and lands on <shop>?q=… */
-function SearchForm({ action, className, tone = 'hero' }: { action: string; className?: string; tone?: 'hero' | 'light' }) {
-  const id = `search-${tone}`;
+function SectionHead({ id, eyebrow, title, action }: { id: string; eyebrow: string; title: string; action?: ReactNode }) {
   return (
-    <form action={action} method="get" role="search" className={`${className ?? ''} flex max-w-xl items-center rounded-full bg-lab-on-dark p-1.5 pl-5 shadow-lg`}>
+    <div className="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <Reveal>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-lab-rose-ink">{eyebrow}</p>
+        </Reveal>
+        <RevealWords id={id} onView lines={[{ text: title }]} className="mt-3 text-[clamp(2.6rem,5vw,4.4rem)] leading-none" />
+      </div>
+      {action && <Reveal delay={0.2}>{action}</Reveal>}
+    </div>
+  );
+}
+
+function ArrowLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="group inline-flex items-center gap-3 text-sm font-semibold">
+      <span className="lab-link">{children}</span>
+      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-lab-ink/20 transition-all duration-300 group-hover:translate-x-1 group-hover:border-lab-ink group-hover:bg-lab-ink group-hover:text-lab-paper">
+        {arrow}
+      </span>
+    </Link>
+  );
+}
+
+/* A plain GET form: works before hydration and lands on <shop>?q=… */
+function SearchForm({ id, action, className }: { id: string; action: string; className?: string }) {
+  return (
+    <form
+      action={action}
+      method="get"
+      role="search"
+      className={cx(
+        className,
+        'flex max-w-xl items-center rounded-full border border-white/25 bg-white/90 p-1.5 pl-5 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)] backdrop-blur-xl transition-shadow focus-within:ring-2 focus-within:ring-lab-teal',
+      )}
+    >
       <label htmlFor={id} className="sr-only">
         Search the collection
       </label>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5c534a" strokeWidth="1.8" aria-hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#567268" strokeWidth="1.8" aria-hidden>
         <circle cx="11" cy="11" r="6.5" />
         <path d="m20 20-4-4" />
       </svg>
@@ -253,45 +352,12 @@ function SearchForm({ action, className, tone = 'hero' }: { action: string; clas
         id={id}
         name="q"
         type="search"
-        placeholder="What are you looking for?"
-        className="h-11 min-w-0 flex-1 bg-transparent px-3 text-[15px] text-[#292725] placeholder:text-[#8a837a] focus:outline-none"
+        placeholder="Search sofas, oak, Jaipur…"
+        className="h-12 min-w-0 flex-1 bg-transparent px-3 text-[15px] text-[#102925] placeholder:text-[#6b7f79] focus:outline-none"
       />
-      <button
-        type="submit"
-        className={`h-11 shrink-0 rounded-full px-6 text-sm font-semibold text-lab-on-dark hover:opacity-90 ${tone === 'hero' ? 'bg-lab-plum' : 'bg-lab-forest'}`}
-      >
+      <button type="submit" className="lab-btn h-12 shrink-0 rounded-full bg-[#102925] px-7 text-sm font-semibold text-[#faf6f1]">
         Search
       </button>
     </form>
   );
 }
-
-function Pill({ href, dark, children }: { href: string; dark?: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={
-        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors ' +
-        (dark ? 'border-lab-forest bg-lab-forest text-lab-on-dark hover:opacity-90' : 'border-lab-line bg-lab-surface hover:border-lab-ink')
-      }
-    >
-      {children}
-      {arrow}
-    </Link>
-  );
-}
-
-function Benefit({ tone, icon, title, children }: { tone: 'sage' | 'sand'; icon: ReactNode; title: string; children: ReactNode }) {
-  return (
-    <div className={(tone === 'sage' ? 'bg-lab-sage' : 'bg-lab-sand') + ' rounded-[24px] p-8'}>
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-lab-paper">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {icon}
-        </svg>
-      </span>
-      <h3 className="mt-6 text-[17px] font-semibold">{title}</h3>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-lab-muted">{children}</p>
-    </div>
-  );
-}
-

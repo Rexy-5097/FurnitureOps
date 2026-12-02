@@ -123,7 +123,7 @@ export default function AdminTools({ isOpen, onClose, onSuccess }: AdminToolsPro
         <div className="flex border-b border-lab-line">
             <button
                 onClick={() => setActiveTab('audit')}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${activeTab === 'audit' ? 'border-b-2 border-lab-accent text-lab-accent bg-lab-accent/10' : 'text-lab-muted hover:text-lab-ink hover:bg-lab-surface'}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${activeTab === 'audit' ? 'border-b-2 border-lab-rose text-lab-rose-ink bg-lab-accent/10' : 'text-lab-muted hover:text-lab-ink hover:bg-lab-surface'}`}
             >
                 <Shield className="h-4 w-4" />
                 Audit Logs

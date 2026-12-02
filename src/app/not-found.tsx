@@ -10,7 +10,7 @@ export default function NotFound() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-lab-muted">Error 404</p>
         <h1 className="mt-3 text-[clamp(3.2rem,7vw,5.4rem)]">
           This room
-          <em className="block italic text-lab-accent">doesn&apos;t exist.</em>
+          <em className="block italic text-lab-rose">doesn&apos;t exist.</em>
         </h1>
         <p className="mt-6 text-[17px] leading-relaxed text-lab-muted">
           The page may have moved, or the link has a typo. The collection is still right where you left it.

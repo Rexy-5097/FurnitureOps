@@ -43,6 +43,13 @@ const nextConfig = {
                 port: '',
                 pathname: '/**',
             },
+            {
+                // Editorial stock photography on the storefront home (Unsplash licence).
+                protocol: 'https',
+                hostname: 'images.unsplash.com',
+                port: '',
+                pathname: '/photo-**',
+            },
         ],
     },
     experimental: {
