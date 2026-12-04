@@ -12,18 +12,21 @@ services:
     region: singapore
     branch: main
     autoDeploy: true
-    buildCommand: npx -y pnpm@9.15.9 install --frozen-lockfile && npm run build
-    startCommand: npm run start
+    # The heap cap below is for the running server only: `next build` needs
+    # more than 256 MB, so the build clears any NODE_OPTIONS it inherits.
+    buildCommand: unset NODE_OPTIONS; npx -y pnpm@9.15.9 install --frozen-lockfile && npm run build
+    # Fit the 512 MB instance: cap the JS heap so V8 collects garbage before the
+    # container limit, and compile WebAssembly with Liftoff only. The lab's
+    # PGlite database is Postgres in WebAssembly, and optimising it with
+    # TurboFan costs ~90 MB more (peak ~460 MB vs ~380 MB on Node 20).
+    startCommand: node --max-old-space-size=256 --liftoff-only node_modules/next/dist/bin/next start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: "20"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
-      # Fit the 512 MB free instance: cap the JS heap so V8 collects garbage
-      # before the container limit, and skip server-side image resizing.
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=256
+      # Fit the 512 MB free instance: skip server-side image resizing.
       - key: NEXT_IMAGE_UNOPTIMIZED
         value: "true"
       # Secrets: values are entered in the Render dashboard, never committed.
