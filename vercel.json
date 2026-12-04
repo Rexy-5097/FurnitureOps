@@ -1,4 +1,7 @@
 {
   "regions": ["syd1"],
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "crons": [
+    { "path": "/api/worker/drain", "schedule": "0 3 * * *" }
+  ]
 }

@@ -1,22 +1,10 @@
 import { NextResponse } from 'next/server';
-import { Redis } from '@upstash/redis';
+import { waitUntil } from '@vercel/functions';
 import { lockIdempotency } from '@/lib/idempotency';
+import { QUEUE_KEY, drainQueue, getQueueRedis } from '@/lib/inventory-queue';
 
-// PRODUCTION PARITY: Hard assertions — no fallback to empty strings
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-if (!redisUrl || !redisToken) {
-  throw new Error('PRODUCTION PARITY FAILURE: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required for queue');
-}
-
-// Initialize Redis for Queue
-const redis = new Redis({
-  url: redisUrl,
-  token: redisToken,
-});
-
-const QUEUE_KEY = 'inventory:buy:queue';
+// Leave room for the queue drain that runs after the 202 response is sent.
+export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +23,7 @@ export async function POST(req: Request) {
     }
 
     const idempotencyKey = req.headers.get('Idempotency-Key');
+    const redis = getQueueRedis();
 
     // 3A. Backpressure Check
     const queueLen = await redis.llen(QUEUE_KEY);
@@ -58,6 +47,15 @@ export async function POST(req: Request) {
     };
 
     await redis.lpush(QUEUE_KEY, JSON.stringify(job));
+
+    // 3B. Process the queue right away, after the response is sent. This replaces
+    // the always-on worker: no server has to poll Redis. Anything not finished
+    // here is picked up by the scheduled /api/worker/drain run.
+    waitUntil(
+      drainQueue({ deadlineMs: 20_000 }).catch((error) => {
+        console.error('Inline queue drain failed:', error);
+      }),
+    );
 
     // 4. Return Accepted (202)
     // The client should poll or listen to Realtime for actual completion.
