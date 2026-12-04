@@ -1,0 +1,37 @@
+# Render Blueprint: the Next.js storefront, API routes and the purchase queue
+# consumer as one free web service. Every push to main redeploys it.
+#
+# Free-plan notes: the service sleeps after 15 minutes without traffic and
+# takes ~30-60 s to wake. The "Drain purchase queue" GitHub Actions workflow
+# calls /api/worker/drain every 15 minutes, which also keeps it warm.
+services:
+  - type: web
+    name: furnitureops
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npx -y pnpm@9.15.9 install --frozen-lockfile && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Secrets: values are entered in the Render dashboard, never committed.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: CRON_SECRET
+        sync: false
