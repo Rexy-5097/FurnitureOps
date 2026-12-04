@@ -11,7 +11,7 @@ import InventoryCard from '@/components/InventoryCard';
 import InventoryModal from '@/components/InventoryModal';
 import { createBrowserClient } from '@/lib/supabase-browser';
 import { useInventory } from '@/hooks/useInventory';
-import { getImageHash, rankByVisualSimilarity, ScoredItem } from '@/lib/image-search';
+import { getImageSignature, rankByVisualSimilarity, type ScoredItem } from '@/lib/image-search';
 import { CONTAINER, Notice, buttonClass } from '@/features/lab/components/StateViews';
 import { cx } from '@/features/lab/utils/format';
 import { RevealWords } from '@/features/lab/components/motion';
@@ -87,8 +87,8 @@ export default function DashboardPage() {
       setSearch('');
       setIsImageSearching(true);
       try {
-        const queryHash = await getImageHash(file);
-        setImageSearchResults(await rankByVisualSimilarity(queryHash, items, (item) => item.image_url, 15));
+        const query = await getImageSignature(file);
+        setImageSearchResults(await rankByVisualSimilarity(query, items, (item) => item.image_url));
       } catch (err) {
         console.error('Image search failed:', err);
         setImageSearchResults(null);
