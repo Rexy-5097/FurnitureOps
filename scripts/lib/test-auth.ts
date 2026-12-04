@@ -14,6 +14,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { requireEnv, randomPassword } from './env';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -63,9 +64,10 @@ export async function getAdminToken(): Promise<{ token: string; userId: string }
 
   // 2. Fresh signIn (only when cache misses)
   const sb = getTestSupabase();
+  const adminEmail = requireEnv('ADMIN_EMAIL', 'Email of an existing admin user to run tests as.');
   const { data, error } = await sb.auth.signInWithPassword({
-    email: 'admin@furnitureops.com',
-    password: 'password123',
+    email: adminEmail,
+    password: requireEnv('ADMIN_PASSWORD', 'Password of the ADMIN_EMAIL user.'),
   });
 
   if (error || !data.session) {
@@ -76,7 +78,7 @@ export async function getAdminToken(): Promise<{ token: string; userId: string }
   const cache: TokenCache = {
     token: data.session.access_token,
     userId: data.user.id,
-    email: data.user.email || 'admin@furnitureops.com',
+    email: data.user.email || adminEmail,
     createdAt: Date.now(),
   };
 
@@ -98,7 +100,8 @@ export async function createTempAdmin(): Promise<{
 }> {
   const sb = getTestSupabase();
   const email = `test-admin-${Date.now()}@test.com`;
-  const password = 'password123';
+  // Random per run, so a temp admin left behind by a failed cleanup can't be logged into.
+  const password = process.env.TEST_USER_PASSWORD || randomPassword();
 
   // Create user via admin API (no rate limit)
   const { data: userData, error: createError } = await sb.auth.admin.createUser({

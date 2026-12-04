@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import path from 'path';
+import { randomPassword } from './lib/env';
 
 dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
 
@@ -12,7 +13,8 @@ const supabase = createClient(
 
 async function setupGuest() {
   const email = 'guest_test@furnitureops.com';
-  const password = 'password123';
+  // Throwaway user: random password unless TEST_USER_PASSWORD is provided.
+  const password = process.env.TEST_USER_PASSWORD || randomPassword();
 
   // 1. Check if exists
   const { data: existing } = await supabase.from('auth.users').select('id').eq('email', email).single();

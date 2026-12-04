@@ -2,8 +2,12 @@
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import path from 'path';
+import { requireEnv } from './lib/env';
 
 dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
+
+const ADMIN_EMAIL = requireEnv('ADMIN_EMAIL');
+const ADMIN_PASSWORD = requireEnv('ADMIN_PASSWORD');
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,8 +19,8 @@ async function debugAuth() {
 
   // 1. Sign In
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-    email: 'admin@furnitureops.com',
-    password: 'password123'
+    email: ADMIN_EMAIL,
+    password: ADMIN_PASSWORD
   });
 
   if (authError || !authData.session) {
