@@ -1,0 +1,36 @@
+name: Drain purchase queue
+
+# Free fallback for the serverless queue consumer. /api/buy already processes
+# orders right after they are queued; this run picks up anything left behind.
+# Scheduled runs are free on public repositories. GitHub may delay them by a
+# few minutes and pauses schedules after 60 days without repository activity.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: drain-queue
+  cancel-in-progress: false
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the drain endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://furniture-ops.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET repository secret is not set; skipping."
+            exit 0
+          fi
+          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/worker/drain")
+          cat response.json; echo
+          test "$status" = "200"

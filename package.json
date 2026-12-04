@@ -24,6 +24,7 @@
     "@tanstack/react-query-devtools": "^5.91.3",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.36.2",
+    "@vercel/functions": "1.5.2",
     "axios": "1.12.2",
     "clsx": "^2.1.1",
     "drizzle-orm": "0.36.4",
