@@ -19,6 +19,9 @@ try {
 
 const nextConfig = {
     images: {
+        // Set NEXT_IMAGE_UNOPTIMIZED=true on small hosts (Render free: 512 MB)
+        // to serve images as-is instead of resizing them in the Node process.
+        unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === 'true',
         remotePatterns: [{
                 protocol: 'https',
                 hostname: supabaseHostname,
