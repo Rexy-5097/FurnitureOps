@@ -125,6 +125,14 @@ UPSTASH_REDIS_REST_URL=https://your-redis.upstash.io
 UPSTASH_REDIS_REST_TOKEN=your-redis-token
 ```
 
+Scripts that sign in as an admin read `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the environment; no credentials are stored in the repo. To create (or promote) an admin:
+
+```bash
+ADMIN_EMAIL=you@example.com pnpm exec tsx scripts/create-admin.ts
+```
+
+With `ADMIN_PASSWORD` unset, a new user gets a random password that is printed once. For an existing user, setting `ADMIN_PASSWORD` rotates its password; leaving it unset keeps the current one.
+
 ### Running locally
 
 ```bash

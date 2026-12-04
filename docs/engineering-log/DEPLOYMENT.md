@@ -49,7 +49,7 @@ Once deployed, perform the following production QA checks:
 
 - [ ] **Visit Vercel URL**: Ensure the site loads with SSL (https).
 - [ ] **Guest View**: Verify "Admin Tools" are hidden.
-- [ ] **Login**: Authenticate with `admin@furnitureops.com`.
+- [ ] **Login**: Authenticate with the admin account (credentials in your password manager, not the repo).
 - [ ] **Inventory Grid**: Confirm items load from the database.
 - [ ] **Create Item**: Test adding a new furniture item.
   - [ ] **Image Upload**: Verify the image is uploaded to Supabase Storage and displayed.
