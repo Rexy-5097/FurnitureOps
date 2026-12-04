@@ -20,6 +20,12 @@ services:
         value: "20"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      # Fit the 512 MB free instance: cap the JS heap so V8 collects garbage
+      # before the container limit, and skip server-side image resizing.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+      - key: NEXT_IMAGE_UNOPTIMIZED
+        value: "true"
       # Secrets: values are entered in the Render dashboard, never committed.
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
