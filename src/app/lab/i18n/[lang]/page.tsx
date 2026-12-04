@@ -5,6 +5,7 @@ import PieceVisual from '@/features/lab/components/PieceVisual';
 import { CONTAINER, Eyebrow } from '@/features/lab/components/StateViews';
 import { listItems } from '@/features/lab/data/store';
 import { LOCALES, LOCALE_NAMES, isLocale, type Locale } from '@/features/lab/i18n/config';
+import DocumentLang from '@/features/lab/i18n/DocumentLang';
 import { getDictionary } from '@/features/lab/i18n/dictionaries';
 import { formatInr, formatLongDate, interpolate, plural } from '@/features/lab/i18n/format';
 import { cx } from '@/features/lab/utils/format';
@@ -44,6 +45,7 @@ export default async function I18nPage({ params }: Props) {
   return (
     // lang attribute so screen readers and fonts switch language correctly.
     <main lang={lang} className={`${CONTAINER} pt-12`}>
+      <DocumentLang lang={lang} />
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <Eyebrow>{t.eyebrow}</Eyebrow>
