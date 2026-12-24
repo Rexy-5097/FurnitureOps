@@ -168,7 +168,9 @@ Core tables, defined in `supabase/schema.sql`:
 - `tests/chaos_worker_crash.js`, `tests/replay_attack.js` — failure-injection scenarios for the worker and queue.
 - `tests/e2e.spec.ts` — Playwright end-to-end coverage of the UI.
 
-These scripts exist in the repository and are runnable locally against a configured Supabase/Redis instance; no benchmark numbers are published here since they haven't been captured in a reproducible, checked-in form.
+These scripts are runnable locally against a configured Supabase/Redis instance.
+
+- `benchmarks/stock-concurrency/` — reproducible local PostgreSQL benchmark of `decrement_stock_atomic`, with raw results, hardware and limits. It does not measure the deployed queue.
 
 ## Roadmap
 
